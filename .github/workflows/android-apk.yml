@@ -1,0 +1,62 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Public values only: the anon key is designed to be shipped in apps and is protected by row level security.
+      VITE_SUPABASE_URL: https://hjyravigclqveogkuhly.supabase.co
+      VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhqeXJhdmlnY2xxdmVvZ2t1aGx5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyODkwODQsImV4cCI6MjExMTg2NTA4NH0.a4vOmcyZ6tUWwdY1QaZOAO8ikNuQ9aCLWS1eAevMMG8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install
+        run: npm install
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Create Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Collect APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk before-you-buy.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: before-you-buy-apk
+          path: before-you-buy.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-build-${{ github.run_number }}
+          name: Before You Buy Android build ${{ github.run_number }}
+          body: Download before-you-buy.apk below and open it on your Android phone to install.
+          files: before-you-buy.apk

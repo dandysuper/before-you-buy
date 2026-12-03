@@ -25,6 +25,7 @@ _Placeholders: add screenshots to `docs/screenshots/` before submitting._
 - **Watchlist** saved per device, no sign-up needed.
 - **Shareable results** – every check has a link (`?token=ADDRESS`).
 - **Recently checked by others** – a live feed of what the community is looking at.
+- **Android app** – installable APK with Material 3 bottom navigation and the native share sheet.
 
 ## How the CoinGecko API is used
 
@@ -52,7 +53,7 @@ The raw signals are turned into simple checks (`good` / `warn` / `bad`) and a sc
 ## Architecture
 
 ```
-Browser (React + Vite + Porsche Design System)
+Browser / Android app (React + Vite + Porsche Design System, Capacitor)
    │  anon key only
    ├── Supabase Edge Function `token-check`  ──►  CoinGecko Pro API
    │      reads COINGECKO_API_KEY (secret)       (Solana onchain data)
@@ -69,7 +70,7 @@ Browser (React + Vite + Porsche Design System)
    npm install
    cp .env.example .env   # fill in your Supabase URL and anon key
    ```
-2. **Database** – create the `token_checks` and `watchlist_items` tables and the `watchlist_list`, `watchlist_add`, `watchlist_remove` and `get_coingecko_key` functions (see the migration in your Supabase project). Row level security is enabled on both tables.
+2. **Database** – create the `token_checks` and `watchlist_items` tables and the `watchlist_list`, `watchlist_add`, `watchlist_remove` and `get_coingecko_key` functions (see `supabase/migrations`). Row level security is enabled on both tables.
 3. **CoinGecko key (server side only)** – either
    - set an Edge Function secret: `COINGECKO_API_KEY=CG-...`, or
    - store it in Supabase Vault as `coingecko_api_key` (read by the service-role-only `get_coingecko_key()` function).
@@ -80,11 +81,9 @@ Never commit `.env`; it is ignored by git.
 
 ## Android app (APK)
 
-The same app ships as an Android app using Capacitor. Every push to `main` runs the **Build Android APK** GitHub Action, which builds the web app, wraps it into an Android project and publishes `before-you-buy.apk` on the repository's **Releases** page.
+The same app ships as an Android APK built with Capacitor, following Material 3 patterns: a bottom navigation bar on phones, edge-to-edge safe areas, the hardware back button (back to the first tab, then home, then exit), and the native Android share sheet. Browser wallet extensions are not available inside the APK, so the wallet check uses a pasted address.
 
-To install: open the latest release on your Android phone, download `before-you-buy.apk`, and allow installs from your browser when asked. In the Android app, use **paste a wallet address** for the wallet check (browser wallet extensions like Phantom are not available inside the app).
-
-Build locally (needs Java 21 and the Android SDK):
+Every push to `main` runs `.github/workflows/android-apk.yml`, which builds a debug APK and publishes `before-you-buy.apk` to [Releases](../../releases). To build locally (needs Java 21 and the Android SDK):
 
 ```bash
 npm run build
@@ -110,7 +109,7 @@ All code in this repository (edge function, database schema, scoring logic and U
 
 ## Tech
 
-React 19, TypeScript, Vite, Tailwind CSS, Porsche Design System, Supabase (Postgres, Edge Functions, Vault), CoinGecko Pro API.
+React 19, TypeScript, Vite, Tailwind CSS, Porsche Design System, Capacitor (Android), Supabase (Postgres, Edge Functions, Vault), CoinGecko Pro API.
 
 ## Disclaimer
 

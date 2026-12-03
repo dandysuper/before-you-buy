@@ -1,0 +1,2 @@
+[functions.token-check]
+verify_jwt = true

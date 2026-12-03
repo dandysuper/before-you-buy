@@ -2,6 +2,7 @@ import { PButton, PButtonPure, PHeading, PInlineNotification, PInputSearch, PTex
 import { useState } from 'react';
 import { scanWallet, type WalletReport } from '../lib/api';
 import { formatAmount, formatPct, formatPrice, formatUsd, SOLANA_ADDRESS_RE, shortAddress } from '../lib/format';
+import { isNativeApp } from '../lib/native';
 import { connectWallet, disconnectWallet, type WalletName } from '../lib/wallet';
 import Attribution from './Attribution';
 import TokenAvatar from './TokenAvatar';
@@ -72,16 +73,24 @@ export default function WalletView({ onOpenToken }: { onOpenToken: (address: str
 
       {!report && (
         <section className="bg-surface rounded-lg p-fluid-md flex flex-col gap-fluid-sm">
-          <PText size="small" weight="semi-bold">Connect a wallet</PText>
-          <div className="flex gap-static-sm flex-wrap">
-            <PButton icon="card" loading={connecting === 'Phantom'} disabled={!!connecting || loading} onClick={() => void connect('Phantom')}>
-              Connect Phantom
-            </PButton>
-            <PButton variant="secondary" icon="card" loading={connecting === 'Solflare'} disabled={!!connecting || loading} onClick={() => void connect('Solflare')}>
-              Connect Solflare
-            </PButton>
-          </div>
-          <PText size="x-small" color="contrast-medium">Or paste any wallet address to look it up</PText>
+          <PText size="small" weight="semi-bold">{isNativeApp ? 'Paste your wallet address' : 'Connect a wallet'}</PText>
+          {isNativeApp ? (
+            <PText size="x-small" color="contrast-medium">
+              Open Phantom or Solflare, tap your address to copy it, then paste it here. We only read it, we can never move your money.
+            </PText>
+          ) : (
+            <>
+              <div className="flex gap-static-sm flex-wrap">
+                <PButton icon="card" loading={connecting === 'Phantom'} disabled={!!connecting || loading} onClick={() => void connect('Phantom')}>
+                  Connect Phantom
+                </PButton>
+                <PButton variant="secondary" icon="card" loading={connecting === 'Solflare'} disabled={!!connecting || loading} onClick={() => void connect('Solflare')}>
+                  Connect Solflare
+                </PButton>
+              </div>
+              <PText size="x-small" color="contrast-medium">Or paste any wallet address to look it up</PText>
+            </>
+          )}
           <form onSubmit={submit} className="flex flex-col sm:flex-row gap-static-sm sm:items-start" noValidate>
             <PInputSearch
               className="flex-1"

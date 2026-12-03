@@ -2,7 +2,9 @@ import { PButton, PButtonPure, PHeading, PLinkPure, PText } from '@porsche-desig
 import { useState } from 'react';
 import type { TokenReport } from '../lib/api';
 import { formatPct, formatPrice, formatUsd, timeAgo } from '../lib/format';
+import { isNativeApp, shareNatively } from '../lib/native';
 import type { Watchlist } from '../lib/useWatchlist';
+import { levelMeta } from '../lib/verdict';
 import Attribution from './Attribution';
 import CheckList from './CheckList';
 import HolderBars from './HolderBars';
@@ -44,6 +46,15 @@ export default function TokenReportView({ report, watchlist, onBack }: Props) {
   const change = token.change24h;
 
   const share = async () => {
+    if (isNativeApp) {
+      const name = token.symbol || token.name;
+      await shareNatively(
+        `${name}: ${levelMeta[verdict.level].label}`,
+        `Before You Buy says ${name} is "${levelMeta[verdict.level].label}" (safety score ${verdict.score}/100). ${verdict.reason}`,
+        `https://www.geckoterminal.com/solana/tokens/${token.address}`,
+      ).catch(() => undefined);
+      return;
+    }
     const url = `${window.location.origin}${window.location.pathname}?token=${token.address}`;
     try {
       await navigator.clipboard.writeText(url);

@@ -16,18 +16,20 @@ jobs:
       VITE_SUPABASE_URL: https://hjyravigclqveogkuhly.supabase.co
       VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhqeXJhdmlnY2xxdmVvZ2t1aGx5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyODkwODQsImV4cCI6MjExMTg2NTA4NH0.a4vOmcyZ6tUWwdY1QaZOAO8ikNuQ9aCLWS1eAevMMG8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
-          node-version: 22
+          node-version: 24
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      # The Android SDK is preinstalled on GitHub's Ubuntu runners (ANDROID_HOME).
+      - name: Check Android SDK
+        run: echo "ANDROID_HOME=$ANDROID_HOME" && ls "$ANDROID_HOME"
 
       - name: Install
         run: npm install

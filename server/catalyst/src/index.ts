@@ -68,6 +68,7 @@ interface Check {
 }
 
 // deno-lint-ignore no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = any;
 
 async function getApiKey(): Promise<string> {
@@ -267,7 +268,8 @@ function verdictFrom(checks: Check[], s: Signals): { level: Level; score: number
   return { level, score, reason };
 }
 
-const stripPenalty = (checks: Check[]) => checks.map(({ penalty: _p, ...rest }) => rest);
+const stripPenalty = (checks: Check[]) =>
+  checks.map((c) => ({ id: c.id, title: c.title, status: c.status, summary: c.summary, explainer: c.explainer }));
 
 async function checkToken(key: string, address: string) {
   const [tokenRes, infoRes, holdersRes] = await Promise.all([
@@ -449,7 +451,7 @@ async function walletScan(key: string, owner: string) {
     owner,
     totalUsd: num(balRes?.data?.attributes?.total_value_usd) ?? scored.reduce((a, h) => a + (h.valueUsd ?? 0), 0),
     totalHoldings: valued.length,
-    holdings: scored.map(({ isSol: _s, listed: _l, ...rest }) => rest),
+    holdings: scored.map((h) => publicHolding(h)),
     needLook: scored.filter((h) => h.verdict.level !== "ok").length,
     unrealizedPnlUsd: num(pnl?.total_unrealized_pnl_usd),
     realizedPnlUsd: num(pnl?.total_realized_pnl_usd),

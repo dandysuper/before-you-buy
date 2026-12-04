@@ -225,7 +225,7 @@ function verdictFrom(checks, s) {
         : worst.summary;
     return { level, score, reason };
 }
-const stripPenalty = (checks) => checks.map(({ penalty: _p, ...rest }) => rest);
+const stripPenalty = (checks) => checks.map((c) => ({ id: c.id, title: c.title, status: c.status, summary: c.summary, explainer: c.explainer }));
 async function checkToken(key, address) {
     const [tokenRes, infoRes, holdersRes] = await Promise.all([
         cg(key, `/networks/solana/tokens/${address}?include=top_pools`, true),
@@ -397,7 +397,7 @@ async function walletScan(key, owner) {
         owner,
         totalUsd: num(balRes?.data?.attributes?.total_value_usd) ?? scored.reduce((a, h) => a + (h.valueUsd ?? 0), 0),
         totalHoldings: valued.length,
-        holdings: scored.map(({ isSol: _s, listed: _l, ...rest }) => rest),
+        holdings: scored.map((h) => publicHolding(h)),
         needLook: scored.filter((h) => h.verdict.level !== "ok").length,
         unrealizedPnlUsd: num(pnl?.total_unrealized_pnl_usd),
         realizedPnlUsd: num(pnl?.total_realized_pnl_usd),

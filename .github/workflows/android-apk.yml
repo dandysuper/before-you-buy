@@ -41,6 +41,7 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+          node scripts/generate-android-icons.mjs
           node scripts/patch-android-mwa.mjs
 
       - name: Build APK

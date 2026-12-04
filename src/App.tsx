@@ -170,17 +170,14 @@ export default function App() {
             onClick={() => goHome()}
             className="pressable min-h-[44px] flex items-center gap-2.5 cursor-pointer rounded-full pr-2.5 focus-visible:outline-3 focus-visible:outline-glass-primary/65"
           >
-            <span
+            <img
+              src="/logo.png"
+              width={36}
+              height={36}
+              alt=""
               aria-hidden="true"
-              className="w-9 h-9 rounded-[12px] flex items-center justify-center text-white shadow-[0_6px_16px_-6px_rgba(37,99,235,0.8)]"
-              style={{ background: 'linear-gradient(145deg, #60a5fa 0%, #2563eb 55%, #7c3aed 100%)' }}
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <circle cx="10.5" cy="10.5" r="6" stroke="currentColor" strokeWidth="2" />
-                <path d="M15 15l5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                <path d="M8 10.6l1.8 1.8 3.4-3.6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </span>
+              className="w-9 h-9 rounded-[12px] shadow-[0_6px_16px_-6px_rgba(45,49,159,0.85)]"
+            />
             <span className="text-[17px] font-bold tracking-tight text-ink">Before You Buy</span>
           </button>
           <nav aria-label="Main" className="hidden sm:flex items-center gap-1 p-1 rounded-full glass-inset">

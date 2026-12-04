@@ -13,8 +13,8 @@
   --color-glass-primary-deep: #1d4ed8;
   --color-ink: #0f172a;
   --color-ink-soft: #475569;
-  --color-glass-ok: #15803d;
-  --color-glass-warn: #a16207;
+  --color-glass-ok: #166534;
+  --color-glass-warn: #92400e;
   --color-glass-bad: #b91c1c;
   --radius-glass: 22px;
   --radius-glass-lg: 28px;
@@ -24,7 +24,7 @@
 }
 
 :root {
-  /* Re-tint Porsche Design System tokens so its components match the glass palette. */
+  /* Re-tint Porsche Design System tokens so any remaining PDS components match the glass palette. */
   --color-primary: #0f172a;
   --color-canvas: transparent;
   --color-surface: rgba(255, 255, 255, 0.55);
@@ -37,6 +37,8 @@
 
 html {
   background: #eef2f9;
+  scroll-padding-top: calc(84px + env(safe-area-inset-top));
+  scroll-padding-bottom: calc(108px + env(safe-area-inset-bottom));
 }
 
 body {
@@ -84,13 +86,13 @@ body {
 }
 
 @utility glass-bar {
-  background: rgba(255, 255, 255, 0.62);
+  background: rgba(255, 255, 255, 0.76);
   -webkit-backdrop-filter: blur(28px) saturate(180%);
   backdrop-filter: blur(28px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.85);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.9) inset,
-    0 12px 32px -12px rgba(15, 23, 42, 0.25);
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 12px 32px -12px rgba(15, 23, 42, 0.24);
 }
 
 /* Interaction: soft press (scale .97) and smooth transitions */
@@ -131,13 +133,24 @@ body {
 .skeleton {
   background: linear-gradient(
     100deg,
-    rgba(255, 255, 255, 0.45) 30%,
-    rgba(255, 255, 255, 0.85) 50%,
-    rgba(255, 255, 255, 0.45) 70%
+    rgba(255, 255, 255, 0.5) 30%,
+    rgba(255, 255, 255, 0.9) 50%,
+    rgba(255, 255, 255, 0.5) 70%
   );
   background-size: 200% 100%;
   animation: shimmer 1.6s linear infinite;
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+}
+
+.skeleton-inset {
+  background: linear-gradient(
+    100deg,
+    rgba(15, 23, 42, 0.08) 30%,
+    rgba(15, 23, 42, 0.03) 50%,
+    rgba(15, 23, 42, 0.08) 70%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
 }
 
 /* Buttons ----------------------------------------------------------------- */
@@ -168,8 +181,10 @@ body {
 }
 .btn:focus-visible,
 .chip:focus-visible,
-.icon-btn:focus-visible {
-  outline: 3px solid rgba(37, 99, 235, 0.55);
+.icon-btn:focus-visible,
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.65);
   outline-offset: 2px;
 }
 .btn-primary {
@@ -180,19 +195,33 @@ body {
     0 1px 0 rgba(255, 255, 255, 0.35) inset,
     0 10px 24px -10px rgba(37, 99, 235, 0.7);
 }
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+  }
+  .btn-glass:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.8);
+  }
+  .chip:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.82);
+  }
+  .icon-btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.75);
+  }
+}
 .btn-glass {
   color: #0f172a;
-  background: rgba(255, 255, 255, 0.62);
+  background: rgba(255, 255, 255, 0.68);
   -webkit-backdrop-filter: blur(16px) saturate(160%);
   backdrop-filter: blur(16px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.88);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 1px 0 rgba(255, 255, 255, 0.92) inset,
     0 6px 16px -8px rgba(15, 23, 42, 0.2);
 }
 .btn-sm {
-  min-height: 40px;
-  padding: 0 14px;
+  min-height: 44px;
+  padding: 0 15px;
   font-size: 14px;
   border-radius: 14px;
 }
@@ -205,10 +234,10 @@ body {
   border-radius: 999px;
   color: #334155;
   cursor: pointer;
-  transition: transform 220ms var(--ease-glass), background-color 220ms var(--ease-glass);
+  transition: transform 220ms var(--ease-glass), background-color 220ms var(--ease-glass), color 220ms var(--ease-glass);
 }
 .icon-btn:active {
-  transform: scale(0.94);
+  transform: scale(0.95);
 }
 
 /* Inputs ------------------------------------------------------------------ */
@@ -219,22 +248,23 @@ body {
   border-radius: 16px;
   font-size: 16px;
   color: #0f172a;
-  background: rgba(255, 255, 255, 0.66);
+  background: rgba(255, 255, 255, 0.72);
   -webkit-backdrop-filter: blur(16px) saturate(160%);
   backdrop-filter: blur(16px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.92);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.9) inset,
-    0 0 0 1px rgba(15, 23, 42, 0.05);
-  transition: box-shadow 220ms var(--ease-glass);
+    0 1px 0 rgba(255, 255, 255, 0.92) inset,
+    0 0 0 1px rgba(15, 23, 42, 0.06);
+  transition: box-shadow 220ms var(--ease-glass), background-color 220ms var(--ease-glass);
 }
 .glass-input::placeholder {
-  color: #64748b;
+  color: #4b5563;
 }
 .glass-input:focus {
   outline: none;
+  background: rgba(255, 255, 255, 0.86);
   box-shadow:
-    0 0 0 3px rgba(37, 99, 235, 0.35),
+    0 0 0 3px rgba(37, 99, 235, 0.4),
     0 8px 20px -10px rgba(37, 99, 235, 0.45);
 }
 .glass-input[aria-invalid='true'] {

@@ -1,35 +1,44 @@
-import { PText } from '@porsche-design-system/components-react';
 import type { TokenReport } from '../lib/api';
 import { shortAddress } from '../lib/format';
 
 export default function HolderBars({ holders }: { holders: TokenReport['topHolders'] }) {
   const list = holders.filter((h) => h.percentage !== null).slice(0, 10);
   if (!list.length) {
-    return <PText size="small" color="contrast-medium">Holder details aren't available for this token.</PText>;
+    return (
+      <p className="glass-inset rounded-[16px] p-4 text-[14px] leading-relaxed text-ink-soft">
+        Holder details aren't available for this token.
+      </p>
+    );
   }
   const max = Math.max(...list.map((h) => h.percentage ?? 0), 1);
   return (
-    <ol className="flex flex-col gap-static-sm">
-      {list.map((h, i) => (
-        <li key={h.address || i} className="flex items-center gap-static-md">
-          <PText size="x-small" color="contrast-medium" tag="span" className="w-static-lg shrink-0">
-            #{h.rank ?? i + 1}
-          </PText>
-          <div className="flex-1 min-w-0 flex flex-col gap-static-xs">
-            <div className="flex justify-between gap-static-sm">
-              <PText size="x-small" color="contrast-high" tag="span" ellipsis>
-                {h.label ?? shortAddress(h.address)}
-              </PText>
-              <PText size="x-small" weight="semi-bold" tag="span">
-                {(h.percentage ?? 0).toFixed(1)}%
-              </PText>
+    <ol className="flex flex-col gap-3">
+      {list.map((h, i) => {
+        const pct = h.percentage ?? 0;
+        return (
+          <li key={h.address || i} className="flex items-center gap-3">
+            <span className="w-7 shrink-0 text-[12px] font-semibold text-ink-soft tabular-nums">
+              #{h.rank ?? i + 1}
+            </span>
+            <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+              <div className="flex justify-between items-baseline gap-2">
+                <span className="text-[13px] font-medium text-ink truncate">
+                  {h.label ?? shortAddress(h.address)}
+                </span>
+                <span className="text-[13px] font-semibold text-ink tabular-nums shrink-0">
+                  {pct.toFixed(1)}%
+                </span>
+              </div>
+              <div className="h-2 rounded-full bg-slate-900/[0.08] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-blue-400 to-glass-primary"
+                  style={{ width: `${Math.max(3, (pct / max) * 100)}%` }}
+                />
+              </div>
             </div>
-            <div className="h-static-xs rounded-full bg-white/60 overflow-hidden">
-              <div className="h-full rounded-full bg-glass-primary" style={{ width: `${((h.percentage ?? 0) / max) * 100}%` }} />
-            </div>
-          </div>
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ol>
   );
 }

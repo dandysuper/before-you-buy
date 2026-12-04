@@ -25,14 +25,57 @@ function tokenFromUrl() {
 
 function ReportSkeleton() {
   return (
-    <div className="flex flex-col gap-fluid-md" aria-label="Checking the token">
-      <div className="flex items-center gap-static-md">
-        <div className="skeleton w-static-xl h-static-xl rounded-full" />
-        <div className="skeleton h-static-xl w-[240px] rounded-sm" />
+    <div className="flex flex-col gap-5 rise-in" aria-label="Checking the token" aria-busy="true">
+      <div className="skeleton h-11 w-44 rounded-full" />
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3.5">
+          <div className="skeleton w-14 h-14 rounded-full shrink-0" />
+          <div className="flex flex-col gap-2">
+            <div className="skeleton h-7 w-44 rounded-xl" />
+            <div className="skeleton h-5 w-36 rounded-lg" />
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <div className="skeleton h-11 w-24 rounded-[14px]" />
+          <div className="skeleton h-11 w-32 rounded-[14px]" />
+        </div>
       </div>
-      <div className="skeleton h-[200px] rounded-lg" />
-      <p className="text-[14px] text-ink-soft">Looking at holders, trading money and creator powers...</p>
-      {[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-static-2xl rounded-lg" />)}
+
+      <div className="glass-elevated rounded-[28px] p-5 flex flex-col gap-4 relative overflow-hidden">
+        <div className="flex items-center gap-2.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-glass-primary animate-pulse shrink-0" aria-hidden="true" />
+          <p className="text-[14px] font-semibold text-ink-soft" role="status">
+            Looking at holders, trading money and creator powers…
+          </p>
+        </div>
+        <div className="skeleton-inset h-9 w-40 rounded-xl" />
+        <div className="flex flex-col gap-2">
+          <div className="skeleton-inset h-4 w-full rounded-lg" />
+          <div className="skeleton-inset h-4 w-4/5 rounded-lg" />
+        </div>
+        <div className="flex flex-col gap-2 pt-1">
+          <div className="flex justify-between">
+            <div className="skeleton-inset h-3.5 w-20 rounded-md" />
+            <div className="skeleton-inset h-3.5 w-14 rounded-md" />
+          </div>
+          <div className="skeleton-inset h-2.5 w-full rounded-full" />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="skeleton h-6 w-40 rounded-lg" />
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="glass rounded-[20px] p-4 flex gap-3 items-start">
+            <div className="skeleton-inset w-8 h-8 rounded-full shrink-0" />
+            <div className="flex-1 flex flex-col gap-2">
+              <div className="skeleton-inset h-4 w-44 rounded-md" />
+              <div className="skeleton-inset h-3.5 w-full rounded-md" />
+              <div className="skeleton-inset h-3.5 w-2/3 rounded-md" />
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -119,13 +162,13 @@ export default function App() {
   const showHome = tab === 0 && !report && !loading;
 
   return (
-    <div className="min-h-screen flex flex-col pb-[calc(92px+env(safe-area-inset-bottom))] sm:pb-0">
+    <div className="min-h-screen flex flex-col pb-[calc(104px+env(safe-area-inset-bottom))] sm:pb-0">
       <header className="sticky top-0 z-10 pt-[calc(env(safe-area-inset-top)+8px)] px-3">
         <div className="glass-bar max-w-[1100px] mx-auto rounded-[24px] px-3 sm:px-5 flex items-center justify-between gap-4 min-h-[60px]">
           <button
             type="button"
             onClick={() => goHome()}
-            className="pressable flex items-center gap-2.5 cursor-pointer rounded-full pr-2 focus-visible:outline-3 focus-visible:outline-glass-primary/60"
+            className="pressable min-h-[44px] flex items-center gap-2.5 cursor-pointer rounded-full pr-2.5 focus-visible:outline-3 focus-visible:outline-glass-primary/65"
           >
             <span
               aria-hidden="true"
@@ -147,8 +190,8 @@ export default function App() {
                 type="button"
                 onClick={() => selectTab(i)}
                 aria-current={tab === i ? 'page' : undefined}
-                className={`pressable min-h-[40px] px-4 rounded-full text-[14px] font-semibold cursor-pointer ${
-                  tab === i ? 'bg-white/90 text-glass-primary-deep shadow-[0_4px_12px_-6px_rgba(15,23,42,0.35)]' : 'text-ink-soft'
+                className={`pressable min-h-[44px] px-4 rounded-full text-[14px] font-semibold cursor-pointer ${
+                  tab === i ? 'bg-white/90 text-glass-primary-deep shadow-[0_4px_12px_-6px_rgba(15,23,42,0.35)]' : 'text-ink-soft hover:text-ink'
                 }`}
               >
                 {d.label}
@@ -163,9 +206,9 @@ export default function App() {
         {tab === 0 && (
           <>
             {error && (
-              <div className="glass rounded-[22px] p-5 flex flex-col gap-3 mb-4" role="alert">
-                <p className="text-[17px] font-semibold text-glass-bad">We could not check that token</p>
-                <p className="text-[15px] text-ink-soft">{error}</p>
+              <div className="glass-elevated rounded-[24px] p-5 flex flex-col gap-3 mb-4 rise-in" role="alert">
+                <p className="text-[18px] font-semibold text-glass-bad">We could not check that token</p>
+                <p className="text-[15px] leading-relaxed text-ink-soft">{error}</p>
                 <button type="button" className="btn btn-glass btn-sm self-start" onClick={() => goHome()}>Back to start</button>
               </div>
             )}

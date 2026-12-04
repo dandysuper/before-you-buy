@@ -1,115 +1,159 @@
 # Before You Buy
 
-**A plain-language safety check for Solana tokens, built for people who are new to crypto.**
+**A plain-language safety check and wallet tracker for Solana tokens, built for people who are new to crypto.**
 
-Paste any Solana token address (or tap a trending one) and in a few seconds you get a traffic-light verdict, **Looks OK**, **Be careful** or **High risk**, with a one-sentence reason, a 0-100 safety score and every check explained in everyday words. Connect Phantom or Solflare to scan every token in your wallet at once.
+Paste any Solana token address (or tap a trending one) and in a few seconds you get a traffic-light verdict — **Looks OK**, **Be careful**, or **High risk** — with a one-sentence reason, a 0–100 safety score, and every check explained in everyday words. Connect your Solana wallet (or paste addresses) to track multiple wallets, see live SOL and SPL balances, USD values, 24h changes, and safety verdicts for every holding at once.
 
 Built for the Superteam x CoinGecko **"Long Tail: Consumer Apps with CoinGecko Data"** track.
 
-> Data provided by [CoinGecko](https://www.coingecko.com/en/api). Not financial advice.
+> Powered by [CoinGecko API](https://www.coingecko.com/en/api). Not financial advice.
 
 ## Screenshots
 
-| Home | Token verdict | Wallet scan |
-| --- | --- | --- |
-| ![Home](docs/screenshots/home.png) | ![Verdict](docs/screenshots/verdict.png) | ![Wallet](docs/screenshots/wallet.png) |
-
-_Placeholders: add screenshots to `docs/screenshots/` before submitting._
+| Home | Token verdict | Wallet connect | Wallet tracker |
+| --- | --- | --- | --- |
+| ![Home](docs/screenshots/home.png) | ![Token verdict](docs/screenshots/verdict.png) | ![Wallet connect](docs/screenshots/wallet-connect.png) | ![Wallet tracker](docs/screenshots/wallet.png) |
 
 ## Features
 
-- **One clear verdict** – traffic-light result, safety score and the single most important reason.
-- **"What we checked"** – trading money (liquidity), can-you-sell (honeypot), creator powers (mint and freeze authority), top holder concentration, developer holdings, buy/sell pressure, price swings, pool age and the GeckoTerminal trust score. Every check has a "What does this mean?" explainer.
-- **30-day price chart** and **top-10 holder bars**.
-- **Wallet check** – connect Phantom / Solflare or paste any address; see value, today's change and a verdict for every holding plus "X need a closer look".
-- **Watchlist** saved per device, no sign-up needed.
-- **Shareable results** – every check has a link (`?token=ADDRESS`).
-- **Recently checked by others** – a live feed of what the community is looking at.
-- **Android app** – installable APK with Material 3 bottom navigation and the native share sheet.
+- **One clear verdict** – traffic-light result (**Looks OK**, **Be careful**, **High risk**), 0–100 safety score, and the single most important reason.
+- **"What we checked"** – trading money (liquidity), sell trap (honeypot), creator powers (mint and freeze authority), top-10 holder concentration, developer holdings, buy/sell pressure, price swings, pool age, and GeckoTerminal trust score. Every check includes a plain-English *"What does this mean?"* explainer.
+- **30-day price chart** and **top-10 holder bars**, plus key stats and links to CoinGecko, GeckoTerminal, and the project website.
+- **Wallet tracker & wallet connect** – connect Phantom, Solflare, or other Solana wallets (Mobile Wallet Adapter in the Android APK, Wallet Standard on web) or paste any public address. Save and switch between multiple wallets locally; view total USD value, 24h change, SOL balance, SPL/Token-2022 holdings, and a per-token safety verdict with *"X need a closer look"*.
+- **Watchlist** – save tokens per device with no sign-up required, and re-check them anytime with fresh data.
+- **Shareable results** – every token check has a shareable link (`?token=ADDRESS`) on web and uses the native share sheet on Android.
+- **Recently checked by others** – live feed of tokens recently checked by other users.
+- **Android app (APK)** – installable Capacitor 9 Android app with a floating glass bottom tab bar, edge-to-edge safe areas, hardware back-button navigation, native sharing, and Mobile Wallet Adapter support.
+
+## Design
+
+The interface uses a **liquid-glass** visual style based on the `soft-glass` design system from [TrustOtc/awesome-mobile-design-md](https://github.com/TrustOtc/awesome-mobile-design-md) (`design-md/soft-glass.md`): translucent frosted cards with backdrop blur, layered soft diffused shadows, floating glass header and mobile tab bar, crisp high-contrast ink over pastel ambient gradients, and responsive spring-like press feedback (`src/index.css`).
 
 ## How the CoinGecko API is used
 
-All market data comes from the CoinGecko Pro API (onchain / GeckoTerminal endpoints) on the Solana network. Calls are made **only from a Supabase Edge Function**, so the API key never reaches the browser.
+All market, metadata, pricing, and onchain risk signals come from the **CoinGecko Pro API** (onchain / GeckoTerminal endpoints) on the Solana network. Calls are made **only from the server** (Zoho Catalyst `token_check` function, or the Supabase Edge Function fallback), so the API key never reaches the browser or APK.
 
 | Endpoint | Used for |
 | --- | --- |
-| `GET /onchain/networks/solana/tokens/{address}?include=top_pools` | Name, symbol, price, market cap, 24h volume, main pools, liquidity, buys/sells, price changes, pool age |
-| `GET /onchain/networks/solana/tokens/{address}/info` | Mint and freeze authority, honeypot flag, GT score, holder count, top-10 holder share, developer holdings, website and socials |
-| `GET /onchain/networks/solana/tokens/{address}/top_holders` | Top-10 holder bars |
-| `GET /onchain/networks/solana/pools/{pool}/ohlcv/day` | 30-day price chart |
-| `GET /onchain/networks/solana/trending_pools?include=base_token` | "Trending right now" chips |
-| `GET /onchain/networks/solana/tokens/multi/{addresses}` | Logos and liquidity for wallet holdings |
-| `GET /onchain/wallets/{address}/balances?networks=solana` | Tokens held in a wallet, with value |
-| `GET /onchain/wallets/{address}/pnl?networks=solana` | Gain or loss for the wallet |
+| `GET /onchain/networks/solana/tokens/{address}?include=top_pools` | Token check: name, symbol, price, market cap, 24h volume, main pools, liquidity, 24h buys/sells, 24h price change, pool age |
+| `GET /onchain/networks/solana/tokens/{address}/info` | Token check & wallet/portfolio verdicts: mint and freeze authority, honeypot flag, GT score, holder count, top-10 holder share, developer holdings, website and socials |
+| `GET /onchain/networks/solana/tokens/{address}/top_holders?holders=10` | Token check: top-10 holder bars |
+| `GET /onchain/networks/solana/pools/{pool}/ohlcv/day?limit=30&token={address}` | Token check: 30-day price chart and 7-day change |
+| `GET /onchain/networks/solana/trending_pools?include=base_token&page=1&duration=24h` | Home screen: *"Trending right now"* chips |
+| `GET /onchain/wallets/{address}/balances?networks=solana` | `portfolio` & `wallet` actions: prices, names, 24h change, liquidity, and fallback wallet holdings |
+| `GET /onchain/networks/solana/tokens/multi/{addresses}` | `portfolio` & `wallet` actions: batched metadata, prices, liquidity, and logos for SPL tokens (including tokens not returned by the wallet balances endpoint) |
+| `GET /onchain/simple/networks/solana/token_price/{addresses}?include_24hr_price_change=true` | `portfolio` action: SOL price and 24h price change for SOL and tokens priced via `tokens/multi` |
+| `GET /onchain/wallets/{address}/pnl?networks=solana` | `wallet` action: unrealized and realized wallet PnL |
 
-The raw signals are turned into simple checks (`good` / `warn` / `bad`) and a score (100 minus penalties). A honeypot flag or no trading pools always means **High risk**; any red check caps the verdict at **Be careful**.
+The raw signals are converted into plain-language checks (`good` / `warn` / `bad`) and a score (100 minus penalties). A honeypot flag or no trading pools always produces **High risk**; any red check caps the verdict at **Be careful**.
+
+> Powered by [CoinGecko API](https://www.coingecko.com/en/api).
 
 ## How Solana is used
 
-- Every token and wallet analysed lives on **Solana mainnet**; addresses are validated as Solana base58 public keys.
-- Solana-specific risks are checked: **SPL mint authority** (can the creator print more?) and **freeze authority** (can the creator lock your tokens?), plus liquidity on Solana DEX pools (Raydium, Meteora, Orca, Pump.fun etc.).
-- **Wallet connect**: Phantom and Solflare are connected through their injected Solana providers. Only the public key is read, the app never asks to sign or send a transaction.
+- **Solana wallet connect**:
+  - **Android APK**: connects directly to installed Solana wallet apps (such as Phantom or Solflare) via **Mobile Wallet Adapter (MWA)** (`@solana-mobile/wallet-adapter-mobile`).
+  - **Web**: auto-detects installed browser wallets (Phantom, Solflare, Backpack, etc.) through the **Wallet Standard** (`@solana/wallet-adapter-react`).
+  - **Paste-address fallback**: users without a wallet extension or app can paste any Solana public address.
+  - Strictly read-only — only the public key is read; the app never asks to sign or send a transaction.
+- **Wallet tracker (`portfolio` action)**:
+  - Users can save and switch between **several wallets** (up to 10) in local storage, whether connected or pasted.
+  - On each load/refresh, the backend reads live **SOL** (native + wrapped SOL) and **SPL / Token-2022** token balances directly from **Solana RPC** (`getBalance` and `getTokenAccountsByOwner` for both the standard SPL Token Program and Token-2022 Program).
+  - Balances are paired with CoinGecko USD prices, 24h change, and per-token safety verdicts (`Looks OK`, `Be careful`, `High risk`). Tapping any holding opens its full safety report.
+- **Solana onchain data**:
+  - Every token and wallet analysed lives on **Solana mainnet**; inputs are validated as Solana base58 public keys.
+  - Checks Solana-specific token risks: **SPL mint authority** (can the creator print unlimited supply?) and **freeze authority** (can the creator lock tokens in your wallet?), alongside DEX liquidity across Solana pools (Raydium, Meteora, Orca, Pump.fun, etc.).
 
-## Architecture
+## Backend
+
+The front end talks to the backend through `src/lib/backend.ts`: it calls `VITE_API_BASE` if set, and falls back to the Supabase Edge Function (`${VITE_SUPABASE_URL}/functions/v1/token-check`) if unset.
+
+The primary backend is the **Zoho Catalyst Advanced I/O (Node.js 20)** function `token_check` in [`server/catalyst/`](server/catalyst/README.md):
+
+- **Public URL**: `https://jebus-937904618.development.catalystserverless.com/server/token_check/`
+- **Protocol**: `POST` JSON `{ "action": "...", "address": "..." }`
+
+| Action | Request body | What it returns |
+| --- | --- | --- |
+| `check` | `{"action":"check","address":"<mint>"}` | Full token report: token metadata, verdict & score, explained checks, 30-day OHLCV chart, top-10 holders, 24h activity |
+| `trending` | `{"action":"trending"}` | Up to 8 trending Solana tokens for the home screen chips |
+| `wallet` | `{"action":"wallet","address":"<owner>"}` | CoinGecko wallet scan with balances, PnL, and per-token quick verdicts |
+| `portfolio` | `{"action":"portfolio","address":"<owner>"}` | Wallet tracker data: SOL + SPL/Token-2022 balances from Solana RPC enriched with CoinGecko prices, 24h change, and per-token verdicts |
+
+See [`server/catalyst/README.md`](server/catalyst/README.md) for deployment, CORS, and smoke-test instructions.
 
 ```
-Browser / Android app (React + Vite + Porsche Design System, Capacitor)
-   │  anon key only
-   ├── Supabase Edge Function `token-check`  ──►  CoinGecko Pro API
-   │      reads COINGECKO_API_KEY (secret)       (Solana onchain data)
-   │      writes each verdict to `token_checks`
-   └── Supabase Postgres
-          token_checks      public read-only feed
-          watchlist_items   accessed only via RPCs keyed by a random device id
+Browser / Android APK (React 19 + Vite 8 + Tailwind + Capacitor 9)
+   │  VITE_API_BASE (default: Zoho Catalyst) or fallback to Supabase Edge Function
+   ├── Zoho Catalyst `token_check`  ──►  CoinGecko Pro API (Solana onchain data)
+   │      COINGECKO_API_KEY (secret)     Solana RPC (SOL + SPL / Token-2022 balances)
+   │      SOLANA_RPC_URL (optional)
+   └── Supabase Postgres (optional / community features)
+          token_checks      public read-only "Recently checked by others" feed
+          watchlist_items   per-device watchlist via RPCs keyed by a random device id
 ```
 
 ## Setup
 
-1. **Install**
+1. **Install dependencies and configure environment**
    ```bash
    npm install
-   cp .env.example .env   # fill in your Supabase URL and anon key
+   cp .env.example .env
    ```
-2. **Database** – create the `token_checks` and `watchlist_items` tables and the `watchlist_list`, `watchlist_add`, `watchlist_remove` and `get_coingecko_key` functions (see `supabase/migrations`). Row level security is enabled on both tables.
-3. **CoinGecko key (server side only)** – either
-   - set an Edge Function secret: `COINGECKO_API_KEY=CG-...`, or
-   - store it in Supabase Vault as `coingecko_api_key` (read by the service-role-only `get_coingecko_key()` function).
-4. **Deploy the edge function** in `supabase/functions/token-check` (JWT verification on).
-5. **Run** `npm run dev` and open the local URL.
+   Edit `.env` (never commit it — `.env` is gitignored and `.env.example` contains placeholders only):
+   - `VITE_API_BASE`: set to `https://jebus-937904618.development.catalystserverless.com/server/token_check/` to use the hosted Zoho Catalyst backend (or your own Catalyst deployment). Leave empty to fall back to the Supabase Edge Function built from `VITE_SUPABASE_URL`.
+   - `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`: your Supabase project URL and public anon key (used for the "Recently checked by others" feed, the per-device watchlist, and as the fallback backend if `VITE_API_BASE` is unset).
+   - `VITE_SOLANA_RPC_URL` *(optional)*: Solana RPC URL used by the client wallet adapter to identify the cluster (defaults to `https://api.mainnet-beta.solana.com`; no transactions are sent).
 
-Never commit `.env`; it is ignored by git.
+2. **Server-side environment variables** *(never put these in `VITE_` variables)*
+   Configure on Zoho Catalyst (`token_check` function environment variables) or Supabase Edge Function secrets:
+   - `COINGECKO_API_KEY` *(required)*: your CoinGecko Pro / Analyst API key.
+   - `SOLANA_RPC_URL` *(optional)*: Solana mainnet RPC endpoint used by the `portfolio` action to read SOL and SPL/Token-2022 balances. Defaults to `https://api.mainnet-beta.solana.com`; a dedicated RPC provider (Helius, QuickNode, Triton, etc.) is recommended for production to avoid public rate limits.
+
+3. **Supabase database** *(if self-hosting the feed, watchlist, or fallback edge function)*
+   Apply the schema in `supabase/migrations` to create `token_checks`, `watchlist_items`, and the `watchlist_list`, `watchlist_add`, `watchlist_remove`, and `get_coingecko_key` functions (with Row Level Security enabled), and deploy `supabase/functions/token-check`.
+
+4. **Run locally**
+   ```bash
+   npm run dev
+   ```
 
 ## Android app (APK)
 
-The same app ships as an Android APK built with Capacitor, following Material 3 patterns: a bottom navigation bar on phones, edge-to-edge safe areas, the hardware back button (back to the first tab, then home, then exit), and the native Android share sheet. Browser wallet extensions are not available inside the APK, so the wallet check uses a pasted address.
+The same codebase ships as a **Capacitor 9** Android APK with a floating glass bottom navigation bar, edge-to-edge safe areas, hardware back-button support (back to the first tab, then home, then exit), the native Android share sheet, and **Solana Mobile Wallet Adapter (MWA)** so users can connect Phantom, Solflare, or other installed wallet apps straight from the APK (with pasted addresses as a fallback).
 
-Every push to `main` runs `.github/workflows/android-apk.yml`, which builds a debug APK and publishes `before-you-buy.apk` to [Releases](../../releases). To build locally (needs Java 21 and the Android SDK):
+Because `android/` is generated by Capacitor, [`scripts/patch-android-mwa.mjs`](scripts/patch-android-mwa.mjs) adds the `<queries>` entry for the `solana-wallet:` URI scheme to `android/app/src/main/AndroidManifest.xml` (required for Android 11+ package visibility). GitHub Actions (`.github/workflows/android-apk.yml`) runs this script automatically on every push to `main` and publishes `before-you-buy.apk` to [Releases](../../releases).
+
+To build locally (requires JDK 21 and the Android SDK):
 
 ```bash
 npm run build
-npx cap add android   # first time only
+npx cap add android            # first time only
 npx cap sync android
+node scripts/patch-android-mwa.mjs
 cd android && ./gradlew assembleDebug
+# Output: android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-## 3-minute demo script
+## Demo video script
 
-| Time | What to show | What to say |
-| --- | --- | --- |
-| 0:00 – 0:20 | Home page | "New crypto buyers get rugged because token data is written for traders. Before You Buy turns CoinGecko data into one answer anyone can understand." |
-| 0:20 – 1:00 | Tap a trending token (e.g. BONK) | "One verdict, a score and the main reason. Below, every check in plain words, tap *What does this mean?* to learn." Show chart and holder bars. |
-| 1:00 – 1:40 | Paste a fresh meme token address | "Here it's *Be careful*: little trading money and a few wallets hold most of it. That's exactly what a newcomer needs to know before buying." |
-| 1:40 – 2:10 | Tap Watch, then Share result | "Keep an eye on it or send the link to a friend who's about to buy." Open the Watchlist tab. |
-| 2:10 – 2:45 | My wallet → Connect Phantom | "Scan everything you already hold. Value, today's change and a verdict for each, with *X need a closer look* at the top." Open one holding. |
-| 2:45 – 3:00 | Footer / How it works | "All data from the CoinGecko API, key kept on the server, built on Solana. Before You Buy: check first, then decide." |
+See [`docs/demo-script.md`](docs/demo-script.md) for the full **3-minute demo video script** with timestamps, on-screen cues, and narration covering the home screen, token safety verdict, wallet connect, multi-wallet tracker, watchlist, and CoinGecko API attribution.
 
-## Built during the hackathon
+## Built since 1 December
 
-All code in this repository (edge function, database schema, scoring logic and UI) was written from **1 December** onwards for this hackathon.
+All code in this repository was built from **1 December 2026** onwards for the Superteam x CoinGecko hackathon:
+
+- **Token safety check & plain-language scoring engine** – traffic-light verdicts, 0–100 score, explained checks with *"What does this mean?"* expanders, 30-day price chart, top-10 holder bars, shareable links, per-device watchlist, and recently checked feed.
+- **Solana wallet connect** – Mobile Wallet Adapter (MWA) inside the Android APK (`scripts/patch-android-mwa.mjs` manifest patch), Wallet Standard auto-detection for Phantom/Solflare on web, and a paste-address fallback.
+- **Multi-wallet tracker (`portfolio` action)** – save and switch between multiple wallets in local storage, reading live SOL and SPL/Token-2022 balances from Solana RPC and combining them with CoinGecko prices, 24h changes, and per-token safety verdicts.
+- **Liquid-glass UI redesign** – frosted glass cards, floating navigation bars, and accessible motion based on `TrustOtc/awesome-mobile-design-md` `soft-glass`.
+- **Zoho Catalyst backend (`server/catalyst`)** – Node.js 20 Advanced I/O `token_check` function supporting `check`, `trending`, `wallet`, and `portfolio`, with seamless fallback to the Supabase Edge Function.
+- **Android APK & CI** – Capacitor 9 shell, native back button & share sheet, and automated GitHub Releases APK builds.
+- **Screenshots & demo script** – real mobile screenshots in [`docs/screenshots/`](docs/screenshots/) and a 3-minute walkthrough script in [`docs/demo-script.md`](docs/demo-script.md).
 
 ## Tech
 
-React 19, TypeScript, Vite, Tailwind CSS, Porsche Design System, Capacitor (Android), Supabase (Postgres, Edge Functions, Vault), CoinGecko Pro API.
+React 19, TypeScript, Vite 8, Tailwind CSS, Porsche Design System, `@solana/web3.js`, `@solana/wallet-adapter-react`, `@solana-mobile/wallet-adapter-mobile`, Capacitor 9 (Android), Zoho Catalyst (Node.js 20 Advanced I/O), Supabase (Postgres, Edge Functions), CoinGecko Pro API.
 
 ## Disclaimer
 

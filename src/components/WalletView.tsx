@@ -32,32 +32,16 @@ function RefreshIcon({ spinning }: { spinning: boolean }) {
 export default function WalletView({ onOpenToken }: { onOpenToken: (address: string) => void }) {
   const saved = useSavedWallets();
   const [adding, setAdding] = useState(false);
-  const [data, setData] = useState<Portfolio | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [reloadKey, setReloadKey] = useState(0);
   const selected = saved.selected;
-
-  useEffect(() => {
-    if (!selected) return;
-    let alive = true;
-    const timer = window.setTimeout(() => {
-      setLoading(true);
-      setError(null);
-      fetchPortfolio(selected)
-        .then((p) => alive && setData(p))
-        .catch((e: Error) => alive && setError(e.message))
-        .finally(() => alive && setLoading(false));
-    }, 0);
-    return () => {
-      alive = false;
-      window.clearTimeout(timer);
-    };
-  }, [selected, reloadKey]);
-
-  const refresh = useCallback(() => setReloadKey((k) => k + 1), []);
   const current = saved.wallets.find((w) => w.address === selected) ?? null;
-  const showData = data && data.owner === selected ? data : null;
+
+  const handleRemove = useCallback(
+    (address: string) => {
+      if (saved.wallets.length <= 1) setAdding(false);
+      saved.remove(address);
+    },
+    [saved],
+  );
 
   if (saved.wallets.length === 0) {
     return (
@@ -69,7 +53,7 @@ export default function WalletView({ onOpenToken }: { onOpenToken: (address: str
             See your SOL and every token you hold, what they are worth in dollars, how they moved today, and whether any of them look risky.
           </p>
         </header>
-        <WalletConnectPanel />
+        <WalletConnectPanel onAdded={() => setAdding(false)} />
         <Attribution className="px-1" />
       </div>
     );
@@ -93,12 +77,9 @@ export default function WalletView({ onOpenToken }: { onOpenToken: (address: str
 
       {current && (
         <PortfolioCard
+          key={current.address}
           wallet={current}
-          data={showData}
-          loading={loading}
-          error={error}
-          onRefresh={refresh}
-          onRemove={() => saved.remove(current.address)}
+          onRemove={() => handleRemove(current.address)}
           onOpenToken={onOpenToken}
         />
       )}
@@ -131,18 +112,44 @@ function WalletChips({ wallets, selected, onSelect }: { wallets: SavedWallet[]; 
 
 interface CardProps {
   wallet: SavedWallet;
-  data: Portfolio | null;
-  loading: boolean;
-  error: string | null;
-  onRefresh: () => void;
   onRemove: () => void;
   onOpenToken: (address: string) => void;
 }
 
-function PortfolioCard({ wallet, data, loading, error, onRefresh, onRemove, onOpenToken }: CardProps) {
+function PortfolioCard({ wallet, onRemove, onOpenToken }: CardProps) {
+  const [data, setData] = useState<Portfolio | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [settledKey, setSettledKey] = useState(-1);
   const [confirmRemove, setConfirmRemove] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    fetchPortfolio(wallet.address)
+      .then((p) => {
+        if (!alive) return;
+        if (p.owner === wallet.address) setData(p);
+        setError(null);
+        setSettledKey(reloadKey);
+      })
+      .catch((e: unknown) => {
+        if (!alive) return;
+        setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+        setSettledKey(reloadKey);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [wallet.address, reloadKey]);
+
+  const loading = settledKey !== reloadKey;
+  const showError = settledKey === reloadKey ? error : null;
+  const onRefresh = useCallback(() => setReloadKey((k) => k + 1), []);
+  const changeUsd = data?.change24hUsd ?? null;
+  const displayChangeUsd = changeUsd !== null && Math.abs(changeUsd) < 0.005 ? 0 : changeUsd;
+
   return (
-    <div className="flex flex-col gap-4 rise-in" key={wallet.address}>
+    <div className="flex flex-col gap-4 rise-in">
       <section className="glass-elevated rounded-[28px] p-5 flex flex-col gap-4 relative overflow-hidden">
         <div
           aria-hidden="true"
@@ -158,13 +165,15 @@ function PortfolioCard({ wallet, data, loading, error, onRefresh, onRemove, onOp
             <p className="text-[13px] text-ink-soft mt-3">Total value</p>
             {data ? (
               <p className="text-[36px] leading-tight font-bold tracking-tight text-ink">{formatUsd(data.totalUsd)}</p>
-            ) : (
+            ) : loading ? (
               <div className="skeleton h-10 w-44 rounded-xl mt-1" />
+            ) : (
+              <p className="text-[36px] leading-tight font-bold tracking-tight text-ink-soft">–</p>
             )}
-            {data && data.change24hUsd !== null && (
-              <p className={`text-[15px] font-semibold ${changeClass(data.change24hUsd)}`}>
-                {data.change24hUsd >= 0 ? '+' : '−'}
-                {formatUsd(Math.abs(data.change24hUsd))} ({formatPct(data.change24hPct)}) today
+            {data && displayChangeUsd !== null && (
+              <p className={`text-[15px] font-semibold ${changeClass(data.change24hPct ?? displayChangeUsd)}`}>
+                {displayChangeUsd >= 0 ? '+' : '−'}
+                {formatUsd(Math.abs(displayChangeUsd))} ({formatPct(data.change24hPct)}) today
               </p>
             )}
           </div>
@@ -200,8 +209,10 @@ function PortfolioCard({ wallet, data, loading, error, onRefresh, onRemove, onOp
               <p className="text-[12px] text-ink-soft">SOL balance</p>
               {data ? (
                 <p className="text-[16px] font-semibold text-ink truncate">{formatAmount(data.sol.amount)} SOL</p>
-              ) : (
+              ) : loading ? (
                 <div className="skeleton h-5 w-20 rounded-md mt-1" />
+              ) : (
+                <p className="text-[16px] font-semibold text-ink-soft">–</p>
               )}
               {data && <p className="text-[12px] text-ink-soft truncate">{formatUsd(data.sol.valueUsd)}</p>}
             </div>
@@ -210,12 +221,14 @@ function PortfolioCard({ wallet, data, loading, error, onRefresh, onRemove, onOp
             <p className="text-[12px] text-ink-soft">Tokens with a price</p>
             {data ? (
               <p className="text-[16px] font-semibold text-ink">{data.totalHoldings}</p>
-            ) : (
+            ) : loading ? (
               <div className="skeleton h-5 w-10 rounded-md mt-1" />
+            ) : (
+              <p className="text-[16px] font-semibold text-ink-soft">–</p>
             )}
             {data && (
               <p className={`text-[12px] ${data.needLook ? 'text-glass-warn font-semibold' : 'text-glass-ok font-semibold'}`}>
-                {data.needLook ? `${data.needLook} need a closer look` : 'No warning signs'}
+                {data.needLook ? `${data.needLook} ${data.needLook === 1 ? 'needs' : 'need'} a closer look` : 'No warning signs'}
               </p>
             )}
           </div>
@@ -223,10 +236,12 @@ function PortfolioCard({ wallet, data, loading, error, onRefresh, onRemove, onOp
         <Attribution className="relative" />
       </section>
 
-      {error && (
+      {showError && (
         <div role="alert" className="glass rounded-[20px] p-4 flex flex-col gap-2">
-          <p className="text-[15px] font-semibold text-glass-bad">We could not load this wallet</p>
-          <p className="text-[14px] text-ink-soft">{error}</p>
+          <p className="text-[15px] font-semibold text-glass-bad">
+            {data ? 'Could not refresh this wallet' : 'We could not load this wallet'}
+          </p>
+          <p className="text-[14px] text-ink-soft">{showError}</p>
           <button type="button" className="btn btn-glass btn-sm self-start" onClick={onRefresh}>Try again</button>
         </div>
       )}
@@ -263,6 +278,11 @@ function HoldingsList({ data, onOpenToken }: { data: Portfolio; onOpenToken: (a:
         </ul>
       )}
       <div className="flex flex-col gap-1 px-1 pt-1">
+        {data.totalHoldings > data.holdings.length && (
+          <p className="text-[12px] text-ink-soft">
+            Showing the top {data.holdings.length} of {data.totalHoldings.toLocaleString('en-US')} priced holdings.
+          </p>
+        )}
         {data.unpricedTokenCount > 0 && (
           <p className="text-[12px] text-ink-soft">
             {data.unpricedTokenCount.toLocaleString('en-US')} other token{data.unpricedTokenCount === 1 ? '' : 's'} in this wallet{' '}
@@ -297,7 +317,9 @@ function HoldingRow({ h, onOpen }: { h: PortfolioHolding; onOpen: () => void }) 
         <span className="text-[13px] text-ink-soft truncate">
           {formatAmount(h.amount)} {h.symbol}
         </span>
-        <span className={`text-[12px] font-medium text-right whitespace-nowrap ${changeClass(h.change24h)}`}>{formatPct(h.change24h)} today</span>
+        <span className={`text-[12px] font-medium text-right whitespace-nowrap ${changeClass(h.change24h)}`}>
+          {h.change24h !== null ? `${formatPct(h.change24h)} today` : '–'}
+        </span>
       </span>
       <span className="shrink-0 flex flex-col items-end gap-1 w-[84px]">
         {m ? (

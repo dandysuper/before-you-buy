@@ -7,7 +7,7 @@ It speaks the same JSON protocol, so the app only needs to point `VITE_API_BASE`
 - **Public URL:** https://jebus-937904618.development.catalystserverless.com/server/token_check/
 - **Function ID:** `104901000000216001`
 
-## API contract (unchanged)
+## API contract
 
 `POST` with a JSON body:
 
@@ -16,11 +16,11 @@ It speaks the same JSON protocol, so the app only needs to point `VITE_API_BASE`
 | `{"action":"check","address":"<mint>"}` | `{ token, verdict, checks, chart, topHolders, activity, mainPoolName, checkedAt }` |
 | `{"action":"trending"}` | `{ tokens: [...] }` (up to 8 trending Solana tokens) |
 | `{"action":"wallet","address":"<owner>"}` | `{ owner, totalUsd, totalHoldings, holdings, needLook, unrealizedPnlUsd, realizedPnlUsd }` |
+| `{"action":"portfolio","address":"<owner>"}` | `{ owner, holdingsSource, sol, totalUsd, change24hUsd, change24hPct, totalHoldings, unpricedTokenCount, holdings, needLook, updatedAt }` |
 
 Errors come back as `{ "error": "<message>" }` with status 400 (bad address or unknown action), 404 (token not found), 405 (not POST), 500 or 502.
 
-The other worker's new `portfolio` action (feature/wallet-glass, not committed yet) is **not** in this port, which is based on `origin/env-setup`.
-To bring it over: copy the `portfolio` block and its `action === "portfolio"` branch from the Supabase function into `src/index.ts`, rebuild, and redeploy.
+The `portfolio` action reads native SOL plus SPL and Token-2022 balances directly from Solana RPC (`SOLANA_RPC_URL` env var, defaulting to `https://api.mainnet-beta.solana.com`), retrying once on HTTP 429/5xx and falling back cleanly to CoinGecko's wallet balances endpoint if RPC is unavailable. Prices, 24h changes, images, and quick safety verdicts come from CoinGecko Pro Onchain API. `holdingsSource` reports `"solana-rpc"` or `"coingecko"` so the UI can label the balance source accurately.
 
 ## What changed from the Supabase version
 
@@ -83,6 +83,10 @@ Don't run `catalyst pull functions` into this folder unless you then remove `dep
 U=https://jebus-937904618.development.catalystserverless.com/server/token_check/
 curl -s -X POST "$U" -H 'content-type: application/json' \
   -d '{"action":"check","address":"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"}'   # BONK -> 200 + verdict
+curl -s -X POST "$U" -H 'content-type: application/json' \
+  -d '{"action":"portfolio","address":"9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"}' # portfolio -> 200 + holdings
+curl -s -X POST "$U" -H 'content-type: application/json' \
+  -d '{"action":"wallet","address":"9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM"}'    # wallet -> 200 + holdings
 curl -si -X OPTIONS "$U" -H 'Origin: https://localhost' \
   -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type' | grep -i access-control
 ```

@@ -1,0 +1,10 @@
+{
+  "deployment": {
+    "name": "token_check",
+    "stack": "node20",
+    "type": "advancedio"
+  },
+  "execution": {
+    "main": "index.js"
+  }
+}

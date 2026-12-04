@@ -37,9 +37,9 @@ if (result.status !== 0) {
   process.exit(result.status ?? 1);
 }
 
-const adapt = spawnSync('python3', ['scripts/write-android-adaptive-icons.py'], { stdio: 'inherit' });
+const adapt = spawnSync('node', ['scripts/write-android-adaptive-icons.mjs'], { stdio: 'inherit' });
 if (adapt.status !== 0) {
-  console.error('write-android-adaptive-icons.py failed.');
+  console.error('write-android-adaptive-icons.mjs failed.');
   process.exit(adapt.status ?? 1);
 }
 

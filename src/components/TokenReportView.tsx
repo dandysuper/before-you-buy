@@ -1,4 +1,4 @@
-import { PButton, PButtonPure, PHeading, PLinkPure, PText } from '@porsche-design-system/components-react';
+import { PButtonPure, PHeading, PIcon, PLinkPure, PText } from '@porsche-design-system/components-react';
 import { useState } from 'react';
 import type { TokenReport } from '../lib/api';
 import { formatPct, formatPrice, formatUsd, timeAgo } from '../lib/format';
@@ -14,7 +14,7 @@ import VerdictCard from './VerdictCard';
 
 function Card({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <section className="bg-canvas rounded-lg border border-contrast-low p-fluid-md flex flex-col gap-fluid-sm">
+    <section className="glass rounded-[24px] p-5 flex flex-col gap-3">
       <div className="flex flex-col gap-static-xs">
         <PHeading size="medium" tag="h3">{title}</PHeading>
         {subtitle && <PText size="x-small" color="contrast-medium">{subtitle}</PText>}
@@ -26,7 +26,7 @@ function Card({ title, subtitle, children }: { title: string; subtitle?: string;
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="bg-surface rounded-md p-static-md flex flex-col gap-static-xs">
+    <div className="glass-inset rounded-[16px] p-3 flex flex-col gap-1">
       <PText size="x-small" color="contrast-medium" tag="span">{label}</PText>
       <PText size="medium" weight="semi-bold" tag="span">{value}</PText>
     </div>
@@ -80,7 +80,7 @@ export default function TokenReportView({ report, watchlist, onBack }: Props) {
               <PText size="medium" weight="semi-bold" tag="span">{formatPrice(token.priceUsd)}</PText>
               {change !== null && (
                 <PText size="small" color={change >= 0 ? 'notification-success' : 'notification-error'} tag="span">
-                  {formatPct(change)} today
+                  {formatPct(change)} <span className="text-ink-soft font-normal">in 24h</span>
                 </PText>
               )}
               <PText size="small" color="contrast-medium" tag="span">{token.symbol}</PText>
@@ -88,12 +88,14 @@ export default function TokenReportView({ report, watchlist, onBack }: Props) {
           </div>
         </div>
         <div className="flex gap-static-sm flex-wrap">
-          <PButton variant="secondary" icon={watched ? 'star-filled' : 'star'} compact onClick={() => void watchlist.toggle(token)}>
+          <button type="button" className="btn btn-glass btn-sm" onClick={() => void watchlist.toggle(token)} aria-pressed={watched}>
+            <PIcon name={watched ? 'star-filled' : 'star'} size="x-small" aria-hidden="true" />
             {watched ? 'On watchlist' : 'Watch'}
-          </PButton>
-          <PButton variant="secondary" icon={copied ? 'check' : 'share'} compact onClick={() => void share()}>
+          </button>
+          <button type="button" className="btn btn-glass btn-sm" onClick={() => void share()}>
+            <PIcon name={copied ? 'check' : 'share'} size="x-small" aria-hidden="true" />
             {copied ? 'Link copied' : 'Share result'}
-          </PButton>
+          </button>
         </div>
       </header>
 

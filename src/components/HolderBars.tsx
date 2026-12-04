@@ -24,8 +24,8 @@ export default function HolderBars({ holders }: { holders: TokenReport['topHolde
                 {(h.percentage ?? 0).toFixed(1)}%
               </PText>
             </div>
-            <div className="h-static-xs rounded-full bg-surface overflow-hidden">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${((h.percentage ?? 0) / max) * 100}%` }} />
+            <div className="h-static-xs rounded-full bg-white/60 overflow-hidden">
+              <div className="h-full rounded-full bg-glass-primary" style={{ width: `${((h.percentage ?? 0) / max) * 100}%` }} />
             </div>
           </div>
         </li>

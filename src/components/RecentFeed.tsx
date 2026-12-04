@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { fetchRecentChecks, type RecentCheck } from '../lib/api';
 import { timeAgo } from '../lib/format';
 import { levelMeta } from '../lib/verdict';
+import Attribution from './Attribution';
 import TokenAvatar from './TokenAvatar';
 import VerdictTag from './VerdictTag';
 
@@ -41,7 +42,7 @@ export default function RecentFeed({ onPick, refreshKey }: { onPick: (address: s
               <button
                 type="button"
                 onClick={() => onPick(r.token_address)}
-                className="w-full text-left bg-canvas border border-contrast-low rounded-lg p-static-md flex items-center gap-static-md cursor-pointer transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-focus"
+                className="pressable w-full text-left glass rounded-[20px] p-3.5 flex items-center gap-3 cursor-pointer hover:bg-white/70 focus-visible:outline-3 focus-visible:outline-glass-primary/60"
                 aria-label={`${r.name} – ${levelMeta[r.verdict].label}. Check again`}
               >
                 <TokenAvatar image={r.image_url} symbol={r.symbol} />
@@ -55,6 +56,7 @@ export default function RecentFeed({ onPick, refreshKey }: { onPick: (address: s
           ))}
         </ul>
       )}
+          {items && items.length > 0 && <Attribution className="px-1" />}
     </section>
   );
 }

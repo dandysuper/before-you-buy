@@ -13,9 +13,9 @@ export default function HowItWorks() {
       <PHeading size="large" tag="h2">How it works</PHeading>
       <ol className="grid grid-cols-1 sm:grid-cols-3 gap-fluid-sm">
         {steps.map((s, i) => (
-          <li key={s.title} className="bg-surface rounded-lg p-fluid-md flex flex-col gap-static-sm">
+          <li key={s.title} className="glass rounded-[22px] p-5 flex flex-col gap-2">
             <div className="flex items-center gap-static-sm">
-              <span className="w-static-lg h-static-lg rounded-full bg-canvas flex items-center justify-center">
+              <span className="w-9 h-9 rounded-full glass-inset flex items-center justify-center">
                 <PIcon name={s.icon} size="small" />
               </span>
               <PText size="x-small" color="contrast-medium" tag="span">Step {i + 1}</PText>

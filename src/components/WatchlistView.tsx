@@ -29,7 +29,7 @@ export default function WatchlistView({ watchlist, onOpenToken, onGoHome }: Prop
       )}
 
       {!loading && items.length === 0 && (
-        <section className="bg-surface rounded-lg p-fluid-md flex flex-col gap-fluid-sm items-start">
+        <section className="glass rounded-[24px] p-5 flex flex-col gap-3 items-start">
           <PText size="medium" weight="semi-bold">Nothing saved yet</PText>
           <PText size="small" color="contrast-high">After you check a token, tap Watch to keep it here.</PText>
           <PButton icon="search" onClick={onGoHome}>Check a token</PButton>
@@ -39,7 +39,7 @@ export default function WatchlistView({ watchlist, onOpenToken, onGoHome }: Prop
       {items.length > 0 && (
         <ul className="flex flex-col gap-static-sm">
           {items.map((w) => (
-            <li key={w.token_address} className="bg-canvas border border-contrast-low rounded-lg p-static-md flex items-center gap-static-md">
+            <li key={w.token_address} className="glass rounded-[20px] p-3.5 flex items-center gap-3">
               <TokenAvatar image={w.image_url} symbol={w.symbol} />
               <span className="flex-1 min-w-0 flex flex-col">
                 <PText size="small" weight="semi-bold" tag="span" ellipsis>{w.name || w.symbol}</PText>

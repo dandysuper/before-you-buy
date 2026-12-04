@@ -1,4 +1,5 @@
-import { supabase, supabaseAnonKey, supabaseUrl } from './supabase';
+import { supabase } from './supabase';
+import { tokenCheckHeaders, tokenCheckUrl } from './backend';
 
 export type Level = 'ok' | 'careful' | 'risky';
 export type CheckStatus = 'good' | 'warn' | 'bad' | 'unknown';
@@ -82,9 +83,9 @@ export interface RecentCheck {
 async function callFunction<T>(body: Record<string, string>, isValid: (d: unknown) => boolean): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${supabaseUrl}/functions/v1/token-check`, {
+    res = await fetch(tokenCheckUrl, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${supabaseAnonKey}`, 'Content-Type': 'application/json' },
+      headers: tokenCheckHeaders(),
       body: JSON.stringify(body),
     });
   } catch {
@@ -162,4 +163,73 @@ export async function addToWatchlist(device: string, t: TokenSummary) {
 export async function removeFromWatchlist(device: string, address: string) {
   const { error } = await supabase.rpc('watchlist_remove', { p_device: device, p_token: address });
   if (error) throw new Error('Could not remove from your watchlist.');
+}
+
+export interface PortfolioHolding extends TokenSummary {
+  amount: number;
+  priceUsd: number | null;
+  valueUsd: number | null;
+  change24h: number | null;
+  /** null when we did not run the quick safety check for this token (open it for the full check). */
+  verdict: Verdict | null;
+}
+
+export interface Portfolio {
+  owner: string;
+  /** Where the token amounts came from: Solana RPC (preferred) or CoinGecko's wallet endpoint as fallback. */
+  holdingsSource: 'solana-rpc' | 'coingecko';
+  sol: {
+    amount: number;
+    nativeAmount: number | null;
+    wrappedAmount: number | null;
+    priceUsd: number | null;
+    valueUsd: number | null;
+    change24h: number | null;
+  };
+  totalUsd: number;
+  change24hUsd: number | null;
+  change24hPct: number | null;
+  totalHoldings: number;
+  unpricedTokenCount: number;
+  holdings: PortfolioHolding[];
+  needLook: number;
+  updatedAt: string;
+}
+
+/**
+ * Wallet tracker data. Uses the new `portfolio` action (holdings from Solana RPC, prices from CoinGecko).
+ * If the deployed edge function is older and does not know that action yet, fall back to the
+ * existing `wallet` action so the tracker still shows real data.
+ */
+export async function fetchPortfolio(address: string): Promise<Portfolio> {
+  try {
+    return await callFunction<Portfolio>(
+      { action: 'portfolio', address },
+      (d) => isObj(d) && Array.isArray(d.holdings) && isObj(d.sol) && typeof d.totalUsd === 'number',
+    );
+  } catch (e) {
+    if (!/unknown action/i.test((e as Error).message)) throw e;
+    const w = await scanWallet(address);
+    const sol = w.holdings.find((h) => h.symbol.toUpperCase() === 'SOL' && h.name === 'Solana');
+    return {
+      owner: w.owner,
+      holdingsSource: 'coingecko',
+      sol: {
+        amount: sol?.amount ?? 0,
+        nativeAmount: null,
+        wrappedAmount: null,
+        priceUsd: sol?.priceUsd ?? null,
+        valueUsd: sol?.valueUsd ?? null,
+        change24h: sol?.change24h ?? null,
+      },
+      totalUsd: w.totalUsd,
+      change24hUsd: null,
+      change24hPct: null,
+      totalHoldings: w.totalHoldings,
+      unpricedTokenCount: 0,
+      holdings: w.holdings,
+      needLook: w.needLook,
+      updatedAt: new Date().toISOString(),
+    };
+  }
 }

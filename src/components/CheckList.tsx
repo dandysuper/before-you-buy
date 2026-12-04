@@ -7,7 +7,7 @@ function CheckRow({ check }: { check: TokenCheck }) {
   const [open, setOpen] = useState(false);
   const m = statusMeta[check.status];
   return (
-    <li className="bg-canvas rounded-lg border border-contrast-low p-fluid-sm flex gap-static-md">
+    <li className="glass rounded-[20px] p-4 flex gap-3">
       <PIcon name={m.icon} color={m.color} aria={{ 'aria-label': m.label }} className="shrink-0 mt-static-xs" />
       <div className="flex-1 min-w-0 flex flex-col gap-static-xs">
         <PText size="small" weight="semi-bold">{check.title}</PText>

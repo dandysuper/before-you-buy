@@ -73,8 +73,19 @@ sed -i '/__esModule/d' functions/token_check/index.js
 catalyst deploy --only functions --non-interactive
 ```
 
-Set the CoinGecko key once, as a function environment variable. Don't put it in `catalyst-config.json`, because `catalyst pull` writes remote env vars into that file.
+Set function environment variables once. Don't put them in `catalyst-config.json` (because `catalyst pull` writes remote env vars into that file), don't commit them, and never expose them as a `VITE_` variable.
+
 Use the Catalyst console (Serverless → Functions → token_check → Configuration → Environment Variables), or the Catalyst MCP tool `CatalystbyZoho_Update_Environment_Variable`.
+
+Placeholders (replace with real values in the console / MCP only):
+
+```
+COINGECKO_API_KEY=CG-xxxxxxxxxxxxxxxxxxxxxxxx
+SOLANA_RPC_URL=https://your-solana-rpc.example
+```
+
+`SOLANA_RPC_URL` is optional. If it is unset, `portfolio` falls back to the public Solana RPC at `https://api.mainnet-beta.solana.com`. A dedicated RPC (for example Helius) is recommended, because the public endpoint often returns 429.
+
 Don't run `catalyst pull functions` into this folder unless you then remove `deployment.env_variables` before committing.
 
 ## Smoke test

@@ -10,9 +10,20 @@ Built for the Superteam x CoinGecko **"Long Tail: Consumer Apps with CoinGecko D
 
 ## Screenshots
 
-| Home | Token verdict | Wallet connect | Wallet tracker |
-| --- | --- | --- | --- |
-| ![Home](docs/screenshots/home.png) | ![Token verdict](docs/screenshots/verdict.png) | ![Wallet connect](docs/screenshots/wallet-connect.png) | ![Wallet tracker](docs/screenshots/wallet.png) |
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/home.png" alt="Home" width="220" /></td>
+    <td align="center"><img src="docs/screenshots/verdict.png" alt="Token verdict" width="220" /></td>
+    <td align="center"><img src="docs/screenshots/wallet-connect.png" alt="Wallet connect" width="220" /></td>
+    <td align="center"><img src="docs/screenshots/wallet.png" alt="Wallet tracker" width="220" /></td>
+  </tr>
+  <tr>
+    <td align="center">Home</td>
+    <td align="center">Token verdict</td>
+    <td align="center">Wallet connect</td>
+    <td align="center">Wallet tracker</td>
+  </tr>
+</table>
 
 ## Features
 

@@ -84,7 +84,7 @@ See [`server/catalyst/README.md`](server/catalyst/README.md) for deployment, COR
 
 ```
 Browser / Android APK (React 19 + Vite 8 + Tailwind + Capacitor 9)
-   │  VITE_API_BASE (default: Zoho Catalyst) or fallback to Supabase Edge Function
+   │  VITE_API_BASE (set to the Zoho Catalyst function URL) or, when unset, the Supabase Edge Function
    ├── Zoho Catalyst `token_check`  ──►  CoinGecko Pro API (Solana onchain data)
    │      COINGECKO_API_KEY (secret)     Solana RPC (SOL + SPL / Token-2022 balances)
    │      SOLANA_RPC_URL (optional)

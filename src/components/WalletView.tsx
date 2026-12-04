@@ -7,7 +7,6 @@ import Attribution from './Attribution';
 import TokenAvatar from './TokenAvatar';
 import WalletConnectPanel from './WalletConnectPanel';
 
-const WSOL = 'So11111111111111111111111111111111111111112';
 
 function changeClass(n: number | null | undefined) {
   if (n === null || n === undefined || Math.abs(n) < 0.05) return 'text-ink-soft';
@@ -204,7 +203,6 @@ function PortfolioCard({ wallet, onRemove, onOpenToken }: CardProps) {
 
         <div className="relative grid grid-cols-2 gap-2">
           <div className="glass-inset rounded-[18px] p-3 flex items-center gap-3">
-            <TokenAvatar image={data?.holdings.find((h) => h.address === WSOL)?.image ?? null} symbol="SOL" />
             <div className="min-w-0">
               <p className="text-[12px] text-ink-soft">SOL balance</p>
               {data ? (
@@ -311,22 +309,27 @@ function HoldingRow({ h, onOpen }: { h: PortfolioHolding; onOpen: () => void }) 
       aria-label={`${h.name || h.symbol}, ${formatAmount(h.amount)} ${h.symbol}, worth ${formatUsd(h.valueUsd)}${m ? `, ${m.label}` : ''}. Open full check`}
     >
       <TokenAvatar image={h.image} symbol={h.symbol} />
-      <span className="min-w-0 flex-1 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 items-baseline">
-        <span className="text-[15px] font-semibold text-ink truncate">{h.name || h.symbol || shortAddress(h.address)}</span>
-        <span className="text-[15px] font-semibold text-ink text-right whitespace-nowrap">{formatUsd(h.valueUsd)}</span>
-        <span className="text-[13px] text-ink-soft truncate">
-          {formatAmount(h.amount)} {h.symbol}
+      <span className="min-w-0 flex-1 flex flex-col gap-0.5">
+        <span className="flex items-baseline justify-between gap-2">
+          <span className="text-[15px] font-semibold text-ink truncate">{h.name || h.symbol || shortAddress(h.address)}</span>
+          <span className="text-[15px] font-semibold text-ink whitespace-nowrap">{formatUsd(h.valueUsd)}</span>
         </span>
-        <span className={`text-[12px] font-medium text-right whitespace-nowrap ${changeClass(h.change24h)}`}>
-          {h.change24h !== null ? `${formatPct(h.change24h)} today` : '–'}
+        <span className="flex items-center justify-between gap-2">
+          <span className="text-[13px] text-ink-soft truncate">
+            {formatAmount(h.amount)} {h.symbol}
+            {h.change24h !== null && (
+              <>
+                {' · '}
+                <span className={`font-medium ${changeClass(h.change24h)}`}>{formatPct(h.change24h)}</span>
+              </>
+            )}
+          </span>
+          {m ? (
+            <span className={`shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap ${tone}`}>{m.label}</span>
+          ) : (
+            <span className="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-500/10 text-ink-soft whitespace-nowrap">Check it</span>
+          )}
         </span>
-      </span>
-      <span className="shrink-0 flex flex-col items-end gap-1 w-[84px]">
-        {m ? (
-          <span className={`text-[11px] font-semibold px-2 py-1 rounded-full whitespace-nowrap ${tone}`}>{m.label}</span>
-        ) : (
-          <span className="text-[11px] font-semibold px-2 py-1 rounded-full bg-slate-500/10 text-ink-soft whitespace-nowrap">Check it</span>
-        )}
       </span>
     </button>
   );

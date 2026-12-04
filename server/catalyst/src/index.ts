@@ -457,6 +457,253 @@ async function walletScan(key: string, owner: string) {
 }
 
 // ---------------------------------------------------------------------------
+// Wallet tracker: holdings read straight from Solana RPC, priced by CoinGecko.
+// ---------------------------------------------------------------------------
+
+const TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+const TOKEN_2022_PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
+const DEFAULT_RPC = "https://api.mainnet-beta.solana.com";
+const MAX_SCORED = 15;
+
+interface RpcHolding {
+  address: string;
+  name: string;
+  symbol: string;
+  image: string | null;
+  isSol: boolean;
+  amount: number;
+  priceUsd: number | null;
+  valueUsd: number | null;
+  change24h: number | null;
+  liquidityUsd: number | null;
+  listed: boolean;
+  verdict: { level: Level; score: number; reason: string } | null;
+}
+
+function publicHolding(h: { isSol?: boolean; listed?: boolean } & Record<string, unknown>) {
+  const { isSol, listed, ...rest } = h;
+  void isSol;
+  void listed;
+  return rest;
+}
+
+/**
+ * Reads a server env var on Deno (Supabase Edge Functions) and on Node (e.g. Zoho Catalyst),
+ * so this logic can be ported without changes.
+ */
+function readEnv(name: string): string | undefined {
+  const g = globalThis as {
+    Deno?: { env?: { get(n: string): string | undefined } };
+    process?: { env?: Record<string, string | undefined> };
+  };
+  try {
+    const fromDeno = g.Deno?.env?.get(name);
+    if (fromDeno) return fromDeno;
+  } catch {
+    // Deno without env permission
+  }
+  return g.process?.env?.[name];
+}
+
+async function solanaRpc(method: string, params: unknown[]): Promise<Json> {
+  const url = readEnv("SOLANA_RPC_URL") || DEFAULT_RPC;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+  });
+  if (!res.ok) throw new Error(`Solana RPC ${method} failed (${res.status})`);
+  const data = await res.json();
+  if (data?.error) throw new Error(`Solana RPC ${method} error: ${data.error.message ?? "unknown"}`);
+  return data?.result;
+}
+
+/** SOL balance (in SOL) and SPL / Token-2022 balances grouped by mint, read from Solana RPC. */
+async function readOnchainBalances(owner: string) {
+  const [lamports, spl, t22] = await Promise.all([
+    solanaRpc("getBalance", [owner, { commitment: "confirmed" }]),
+    solanaRpc("getTokenAccountsByOwner", [owner, { programId: TOKEN_PROGRAM }, { encoding: "jsonParsed", commitment: "confirmed" }]),
+    solanaRpc("getTokenAccountsByOwner", [owner, { programId: TOKEN_2022_PROGRAM }, { encoding: "jsonParsed", commitment: "confirmed" }]),
+  ]);
+  const sol = (num(lamports?.value) ?? 0) / 1e9;
+  const tokens = new Map<string, number>();
+  for (const acc of [...(spl?.value ?? []), ...(t22?.value ?? [])]) {
+    const info = acc?.account?.data?.parsed?.info;
+    const mint = info?.mint;
+    const amount = num(info?.tokenAmount?.uiAmountString ?? info?.tokenAmount?.uiAmount) ?? 0;
+    if (typeof mint !== "string" || amount <= 0) continue;
+    tokens.set(mint, (tokens.get(mint) ?? 0) + amount);
+  }
+  // Wrapped SOL sitting in a token account is still SOL for the user.
+  const wrapped = tokens.get(WSOL) ?? 0;
+  tokens.delete(WSOL);
+  return { sol: sol + wrapped, nativeSol: sol, wrappedSol: wrapped, tokens };
+}
+
+async function portfolio(key: string, owner: string) {
+  const [onchain, cgBalRes] = await Promise.all([
+    readOnchainBalances(owner).then((r) => ({ ok: true as const, ...r })).catch((e) => {
+      console.error("solana rpc failed", (e as Error).message);
+      return { ok: false as const, sol: 0, nativeSol: 0, wrappedSol: 0, tokens: new Map<string, number>() };
+    }),
+    cg(key, `/wallets/${owner}/balances?networks=solana`, true),
+  ]);
+
+  // CoinGecko wallet balances give names, prices, 24h change and liquidity for the wallet's priced tokens.
+  const cgByMint = new Map<string, Json>();
+  let cgSol: Json | null = null;
+  for (const b of cgBalRes?.data?.attributes?.balances ?? []) {
+    if (b?.network !== "solana" || typeof b.address !== "string") continue;
+    if (b.address === NATIVE_SOL || b.address === WSOL) cgSol = b;
+    else cgByMint.set(b.address, b);
+  }
+
+  const holdings: RpcHolding[] = [];
+  const solAmount = onchain.ok ? onchain.sol : (num(cgSol?.balance) ?? 0);
+  holdings.push({
+    address: WSOL,
+    name: "Solana",
+    symbol: "SOL",
+    image: SOL_IMAGE,
+    isSol: true,
+    amount: solAmount,
+    priceUsd: num(cgSol?.price_usd),
+    valueUsd: null,
+    change24h: num(cgSol?.h24_price_change_percentage),
+    liquidityUsd: num(cgSol?.total_reserve_in_usd),
+    listed: true,
+    verdict: { level: "ok", score: 100, reason: "SOL is Solana's own coin, used to pay network fees." },
+  });
+
+  const rpcMints = onchain.ok ? [...onchain.tokens.keys()] : [...cgByMint.keys()];
+  for (const mint of rpcMints) {
+    const b = cgByMint.get(mint);
+    const amount = onchain.ok ? (onchain.tokens.get(mint) ?? 0) : (num(b?.balance) ?? 0);
+    holdings.push({
+      address: mint,
+      name: String(b?.name ?? ""),
+      symbol: String(b?.symbol ?? ""),
+      image: null,
+      isSol: false,
+      amount,
+      priceUsd: num(b?.price_usd),
+      valueUsd: null,
+      change24h: num(b?.h24_price_change_percentage),
+      liquidityUsd: num(b?.total_reserve_in_usd),
+      listed: Boolean(b?.coingecko_coin_id),
+      verdict: null,
+    });
+  }
+
+  // Tokens CoinGecko's wallet endpoint did not cover: ask the token endpoints in batches of 30.
+  const missing = holdings.filter((h) => !h.isSol && h.priceUsd === null).map((h) => h.address);
+  const meta = new Map<string, Json>();
+  for (let i = 0; i < Math.min(missing.length, 90); i += 30) {
+    const batch = missing.slice(i, i + 30);
+    const multi = await cg(key, `/networks/solana/tokens/multi/${batch.join(",")}`, true);
+    for (const d of multi?.data ?? []) {
+      if (typeof d?.attributes?.address === "string") meta.set(d.attributes.address, d.attributes);
+    }
+  }
+  // 24h change for SOL and for tokens that only came from tokens/multi.
+  const needChange = [WSOL, ...holdings.filter((h) => !h.isSol && h.change24h === null && meta.has(h.address)).map((h) => h.address)].slice(0, 30);
+  const priceRes = await cg(
+    key,
+    `/simple/networks/solana/token_price/${needChange.join(",")}?include_24hr_price_change=true`,
+    true,
+  );
+  const priceAttrs = priceRes?.data?.attributes ?? {};
+
+  for (const h of holdings) {
+    const m = meta.get(h.address);
+    if (m) {
+      if (!h.name) h.name = String(m.name ?? "");
+      if (!h.symbol) h.symbol = String(m.symbol ?? "");
+      h.priceUsd = h.priceUsd ?? num(m.price_usd);
+      h.liquidityUsd = h.liquidityUsd ?? num(m.total_reserve_in_usd);
+      h.listed = h.listed || Boolean(m.coingecko_coin_id);
+      if (typeof m.image_url === "string" && m.image_url.startsWith("https://")) h.image = m.image_url;
+    }
+    if (h.isSol) {
+      h.priceUsd = h.priceUsd ?? num(priceAttrs.token_prices?.[WSOL]);
+      h.change24h = h.change24h ?? num(priceAttrs.h24_price_change_percentage?.[WSOL]);
+    } else if (h.change24h === null) {
+      h.change24h = num(priceAttrs.h24_price_change_percentage?.[h.address]);
+    }
+    h.valueUsd = h.priceUsd !== null ? h.amount * h.priceUsd : null;
+  }
+
+  // Images for priced SPL tokens.
+  const imgMints = holdings.filter((h) => !h.isSol && !h.image && (h.valueUsd ?? 0) >= 0.01)
+    .sort((a, b) => (b.valueUsd ?? 0) - (a.valueUsd ?? 0)).slice(0, 30).map((h) => h.address)
+    .filter((m) => !meta.has(m));
+  if (imgMints.length) {
+    const multi = await cg(key, `/networks/solana/tokens/multi/${imgMints.join(",")}`, true);
+    for (const d of multi?.data ?? []) {
+      const a = d?.attributes;
+      if (typeof a?.image_url === "string" && a.image_url.startsWith("https://")) meta.set(a.address, a);
+    }
+    for (const h of holdings) {
+      const a = meta.get(h.address);
+      if (!h.image && typeof a?.image_url === "string" && a.image_url.startsWith("https://")) h.image = a.image_url;
+    }
+  }
+
+  const priced = holdings.filter((h) => h.isSol ? h.amount > 0 : (h.valueUsd ?? 0) >= 0.01)
+    .sort((a, b) => (b.valueUsd ?? 0) - (a.valueUsd ?? 0));
+  const unpricedCount = holdings.filter((h) => !h.isSol && h.priceUsd === null).length;
+  const shown = priced.slice(0, 25);
+
+  // Safety verdict per token, using the same scoring as the token check (quick version).
+  await Promise.all(shown.slice(0, MAX_SCORED).map(async (h) => {
+    if (h.isSol) return;
+    const info = (await cg(key, `/networks/solana/tokens/${h.address}/info`, true))?.data?.attributes ?? {};
+    const s: Signals = {
+      liquidityUsd: h.liquidityUsd, marketCapUsd: null, listedOnCoinGecko: h.listed,
+      mintAuthority: info.mint_authority ?? null, freezeAuthority: info.freeze_authority ?? null,
+      honeypot: info.is_honeypot ?? null,
+      top10Pct: num(info?.holders?.distribution_percentage?.top_10),
+      devPct: num(info.developer_holding_percentage), gtScore: num(info.gt_score),
+      buys24h: null, sells24h: null, change24h: h.change24h, change7d: null, poolAgeDays: null,
+    };
+    h.verdict = verdictFrom(buildChecks(s, false), s);
+  }));
+
+  const totalUsd = priced.reduce((a, h) => a + (h.valueUsd ?? 0), 0);
+  let changeUsd = 0;
+  let base = 0;
+  for (const h of priced) {
+    if (h.valueUsd === null || h.change24h === null) continue;
+    const prev = h.valueUsd / (1 + h.change24h / 100);
+    if (!Number.isFinite(prev)) continue;
+    changeUsd += h.valueUsd - prev;
+    base += prev;
+  }
+  const sol = holdings[0];
+
+  return {
+    owner,
+    holdingsSource: onchain.ok ? "solana-rpc" : "coingecko",
+    sol: {
+      amount: sol.amount,
+      nativeAmount: onchain.ok ? onchain.nativeSol : null,
+      wrappedAmount: onchain.ok ? onchain.wrappedSol : null,
+      priceUsd: sol.priceUsd,
+      valueUsd: sol.priceUsd !== null ? sol.amount * sol.priceUsd : null,
+      change24h: sol.change24h,
+    },
+    totalUsd,
+    change24hUsd: base > 0 ? changeUsd : null,
+    change24hPct: base > 0 ? (changeUsd / base) * 100 : null,
+    totalHoldings: priced.length,
+    unpricedTokenCount: unpricedCount,
+    holdings: shown.map((h) => publicHolding(h as unknown as Record<string, unknown> & { isSol?: boolean; listed?: boolean })),
+    needLook: shown.filter((h) => h.verdict !== null && h.verdict.level !== "ok").length,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+// ---------------------------------------------------------------------------
 // Catalyst Advanced I/O entry point (Node.js http). Same JSON contract as the
 // Supabase Edge Function: POST { action, address? } -> JSON result or { error }.
 // ---------------------------------------------------------------------------
@@ -499,6 +746,7 @@ async function handleRequest(method: string, rawBody: string): Promise<{ status:
     }
     if (action === "check") return { status: 200, body: await checkToken(key, address) };
     if (action === "wallet") return { status: 200, body: await walletScan(key, address) };
+    if (action === "portfolio") return { status: 200, body: await portfolio(key, address) };
     throw new HttpError(400, "Unknown action");
   } catch (err) {
     const status = err instanceof HttpError ? err.status : 500;

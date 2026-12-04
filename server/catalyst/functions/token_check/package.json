@@ -1,0 +1,10 @@
+{
+  "name": "token_check",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Before You Buy: Solana token safety check, trending tokens and wallet scan (ported from the Supabase Edge Function token-check).",
+  "main": "index.js",
+  "engines": {
+    "node": ">=20"
+  }
+}

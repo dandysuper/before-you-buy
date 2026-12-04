@@ -1,0 +1,31 @@
+# Before You Buy — 3-Minute Demo Video Script
+
+Target length: **≤ 3:00** (Superteam x CoinGecko hackathon limit).
+Format: screen recording of the live web app (mobile viewport ~390px or desktop) or the Android APK, with clear voiceover.
+
+## Before you hit record
+
+- Open the live app on a clean session (no browser bookmarks bar, no `.env` or API keys anywhere on screen).
+- Have ready:
+  - A Solana wallet extension (Phantom or Solflare) on web — or Phantom/Solflare installed on Android to demonstrate Mobile Wallet Adapter (MWA).
+  - A second public Solana wallet address (holding SOL + several SPL tokens) copied to a scratch note so you can add a second wallet quickly and show switching between multiple wallets.
+  - One established token address (e.g. BONK `DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263`) or one trending token to open from the home chips.
+- Confirm **"Powered by CoinGecko API"** is visible near the trending chips, on the token report, on the wallet tracker card/holdings list, and in the footer.
+
+## Timeline (3:00 total)
+
+| Time | Section | What to show on screen | What to say |
+| --- | --- | --- | --- |
+| **0:00 – 0:20** | **Home & problem** | Open the **Home** (`Check`) screen. Pause on the liquid-glass hero card (*"Check a coin before you put money in"*), the live **Trending right now** chips, the **Powered by CoinGecko API** link right underneath, and scroll briefly to **Recently checked by others**. | *"People new to crypto lose money on Solana tokens because charts and block explorers are built for traders. Before You Buy turns live CoinGecko onchain data into one plain-language safety answer anyone can understand in seconds — available on the web and as an Android APK."* |
+| **0:20 – 1:05** | **Token safety verdict** | Tap a trending token chip (or paste a Solana mint address and tap **Check it**). Show the verdict card (**Looks OK**, **Be careful**, or **High risk**), the **0–100 safety score**, and the one-sentence main reason. Scroll to **What we checked** and tap **What does this mean?** on one check (such as trading money, mint/freeze authority, or price swings). Scroll down to show the **30-day price chart**, **Who holds the most** top-10 holder bars, **Key numbers**, and the **Powered by CoinGecko API** attribution at the bottom. | *"Tap any trending token or paste a Solana address. Right at the top you get a traffic-light verdict, a 0 to 100 safety score, and the single biggest reason why. Below that, every check is explained in everyday words — liquidity, honeypot sell traps, Solana mint and freeze authority, top-10 holder concentration, and price swings. If you don't know what a check means, tap 'What does this mean?' for a one-line explanation. You also get a 30-day price chart, top-10 holder breakdown, and key stats — all powered by the CoinGecko API."* |
+| **1:05 – 1:30** | **Watchlist & share** | Scroll back to the top of the report. Tap **Watch** (changes to **On watchlist**) and tap **Share result** (copies `?token=ADDRESS` on web, or opens the native Android share sheet in the APK). Switch to the **Watchlist** tab in the navigation bar. Show the saved token with its **Check now** button. | *"Want to keep an eye on a coin or warn a friend before they buy? Tap Watch to save it to your device — no sign-up needed — or Share result to send a direct link. In the Watchlist tab, one tap runs a fresh check with today's live data."* |
+| **1:30 – 2:00** | **Solana wallet connect** | Switch to the **Wallets** (**Wallet tracker**) tab. Show the **Add a wallet to track** card. Click **Connect Phantom / Solflare** (Wallet Standard on web) or **Connect wallet app** (Mobile Wallet Adapter in the Android APK) and approve sharing the public address. Point out the read-only note (*"We only read it, we can never move your money"*). | *"Now let's check what you already hold. In the Wallet tracker you can connect Phantom, Solflare, or other Solana wallets — through Wallet Standard in the browser, or Solana Mobile Wallet Adapter right inside the Android APK. We only read your public address; the app never asks to sign or send a transaction. If you don't have a wallet extension, you can paste any public address instead."* |
+| **2:00 – 2:40** | **Multi-wallet tracker** | Tap **+ Add wallet**, paste a second Solana wallet address, and tap **Add wallet**. Show the **saved wallet chips** at the top and switch between Wallet 1 and Wallet 2. Highlight the portfolio glass card: **Total value**, **today's USD & % change**, **SOL balance**, **Tokens with a price**, and **X need a closer look**. Point to **Balances read from Solana** above the holdings list, scroll through holdings with USD values, 24h changes, and safety badges, then tap one holding to open its full safety report. | *"You can save several wallets locally and switch between them with a tap. For each wallet, the backend reads your live SOL and SPL or Token-2022 balances straight from Solana RPC, then pairs them with CoinGecko prices, 24-hour moves, and a quick safety verdict for every token — flagging right at the top how many need a closer look. Tap any holding to jump straight into its full safety check."* |
+| **2:40 – 3:00** | **Attribution & close** | Scroll to show the **Powered by CoinGecko API** attribution link in the card and footer (linked to `https://www.coingecko.com/en/api`). Optionally glance back at the Home screen. | *"Every price, chart, holder check, and risk signal is powered by the CoinGecko API through our server-side Zoho Catalyst backend, so the API key never touches the client — paired with real Solana wallet connect and onchain balances. Before You Buy: check first, then decide."* |
+
+## Recording tips
+
+- **Stay under 3:00**: aim for **2:45–2:55** so there is comfortable buffer under the 3-minute cap.
+- **Avoid dead wait time**: if a live RPC or CoinGecko call takes a couple of seconds, either narrate through the loading skeleton (*"Looking at holders, trading money, and creator powers..."*) or trim silence lightly in editing.
+- **Show real data only**: let live prices, balances, and verdicts load from the backend; never mock or edit numbers.
+- **Attribution check**: make sure the **Powered by CoinGecko API** link is clearly legible on screen during the Home, Token verdict, Wallet tracker, and closing shots.

@@ -28,7 +28,8 @@ export function useWatchlist(): Watchlist {
   }, [device]);
 
   useEffect(() => {
-    void reload();
+    const timer = window.setTimeout(() => void reload(), 0);
+    return () => window.clearTimeout(timer);
   }, [reload]);
 
   const isWatched = useCallback((address: string) => items.some((i) => i.token_address === address), [items]);

@@ -1,5 +1,4 @@
 import { App as NativeApp } from '@capacitor/app';
-import { PButtonPure, PInlineNotification, PTabsBar, PText } from '@porsche-design-system/components-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Attribution from './components/Attribution';
 import BottomNav, { type NavDestination } from './components/BottomNav';
@@ -14,10 +13,10 @@ import { useWatchlist } from './lib/useWatchlist';
 
 const destinations: NavDestination[] = [
   { label: 'Check a token', icon: 'search', activeIcon: 'search' },
-  { label: 'My wallet', icon: 'card', activeIcon: 'card' },
+  { label: 'Wallet tracker', icon: 'card', activeIcon: 'card' },
   { label: 'Watchlist', icon: 'star', activeIcon: 'star-filled' },
 ];
-const shortLabels = ['Check', 'Wallet', 'Watchlist'];
+const shortLabels = ['Check', 'Wallets', 'Watchlist'];
 
 function tokenFromUrl() {
   const t = new URLSearchParams(window.location.search).get('token')?.trim() ?? '';
@@ -26,14 +25,57 @@ function tokenFromUrl() {
 
 function ReportSkeleton() {
   return (
-    <div className="flex flex-col gap-fluid-md" aria-label="Checking the token">
-      <div className="flex items-center gap-static-md">
-        <div className="skeleton w-static-xl h-static-xl rounded-full" />
-        <div className="skeleton h-static-xl w-[240px] rounded-sm" />
+    <div className="flex flex-col gap-5 rise-in" aria-label="Checking the token" aria-busy="true">
+      <div className="skeleton h-11 w-44 rounded-full" />
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3.5">
+          <div className="skeleton w-14 h-14 rounded-full shrink-0" />
+          <div className="flex flex-col gap-2">
+            <div className="skeleton h-7 w-44 rounded-xl" />
+            <div className="skeleton h-5 w-36 rounded-lg" />
+          </div>
+        </div>
+        <div className="flex gap-2">
+          <div className="skeleton h-11 w-24 rounded-[14px]" />
+          <div className="skeleton h-11 w-32 rounded-[14px]" />
+        </div>
       </div>
-      <div className="skeleton h-[200px] rounded-lg" />
-      <PText size="small" color="contrast-medium">Looking at holders, trading money and creator powers...</PText>
-      {[0, 1, 2, 3].map((i) => <div key={i} className="skeleton h-static-2xl rounded-lg" />)}
+
+      <div className="glass-elevated rounded-[28px] p-5 flex flex-col gap-4 relative overflow-hidden">
+        <div className="flex items-center gap-2.5">
+          <span className="w-2.5 h-2.5 rounded-full bg-glass-primary animate-pulse shrink-0" aria-hidden="true" />
+          <p className="text-[14px] font-semibold text-ink-soft" role="status">
+            Looking at holders, trading money and creator powers…
+          </p>
+        </div>
+        <div className="skeleton-inset h-9 w-40 rounded-xl" />
+        <div className="flex flex-col gap-2">
+          <div className="skeleton-inset h-4 w-full rounded-lg" />
+          <div className="skeleton-inset h-4 w-4/5 rounded-lg" />
+        </div>
+        <div className="flex flex-col gap-2 pt-1">
+          <div className="flex justify-between">
+            <div className="skeleton-inset h-3.5 w-20 rounded-md" />
+            <div className="skeleton-inset h-3.5 w-14 rounded-md" />
+          </div>
+          <div className="skeleton-inset h-2.5 w-full rounded-full" />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3">
+        <div className="skeleton h-6 w-40 rounded-lg" />
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="glass rounded-[20px] p-4 flex gap-3 items-start">
+            <div className="skeleton-inset w-8 h-8 rounded-full shrink-0" />
+            <div className="flex-1 flex flex-col gap-2">
+              <div className="skeleton-inset h-4 w-44 rounded-md" />
+              <div className="skeleton-inset h-3.5 w-full rounded-md" />
+              <div className="skeleton-inset h-3.5 w-2/3 rounded-md" />
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -79,14 +121,18 @@ export default function App() {
 
   useEffect(() => {
     const initial = tokenFromUrl();
-    if (initial) void runCheck(initial, false);
+    // Deferred so the first paint is not interrupted by a synchronous state update.
+    const timer = initial ? window.setTimeout(() => void runCheck(initial, false), 0) : undefined;
     const onPop = () => {
       const t = tokenFromUrl();
       if (t) void runCheck(t, false);
       else goHome(false);
     };
     window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
   }, [runCheck, goHome]);
 
   const selectTab = useCallback((i: number) => {
@@ -96,7 +142,9 @@ export default function App() {
   }, [goHome]);
 
   const backState = useRef({ tab, onReport: false });
-  backState.current = { tab, onReport: !!report || loading || !!error };
+  useEffect(() => {
+    backState.current = { tab, onReport: !!report || loading || !!error };
+  }, [tab, report, loading, error]);
 
   useEffect(() => {
     if (!isNativeApp) return;
@@ -114,30 +162,51 @@ export default function App() {
   const showHome = tab === 0 && !report && !loading;
 
   return (
-    <div className="min-h-screen bg-canvas flex flex-col pb-[calc(81px+env(safe-area-inset-bottom))] sm:pb-0">
-      <header className="border-b border-contrast-low bg-canvas sticky top-0 z-10 pt-[env(safe-area-inset-top)]">
-        <div className="max-w-[1200px] mx-auto px-fluid-md flex flex-col sm:pt-static-md sm:gap-static-sm">
-          <div className="flex items-center justify-between gap-static-md min-h-[64px] sm:min-h-0">
-            <PButtonPure icon="search" size="medium" onClick={() => goHome()} className="font-semibold">
-              Before You Buy
-            </PButtonPure>
-            <PText size="x-small" color="contrast-medium" className="hidden sm:block">Safety checks for Solana tokens</PText>
-          </div>
-          <div className="hidden sm:block">
-            <PTabsBar activeTabIndex={tab} onUpdate={(e) => selectTab(e.detail.activeTabIndex)}>
-              {destinations.map((d) => <button key={d.label} type="button">{d.label}</button>)}
-            </PTabsBar>
-          </div>
+    <div className="min-h-screen flex flex-col pb-[calc(104px+env(safe-area-inset-bottom))] sm:pb-0">
+      <header className="sticky top-0 z-10 pt-[calc(env(safe-area-inset-top)+8px)] px-3">
+        <div className="glass-bar max-w-[1100px] mx-auto rounded-[24px] px-3 sm:px-5 flex items-center justify-between gap-4 min-h-[60px]">
+          <button
+            type="button"
+            onClick={() => goHome()}
+            className="pressable min-h-[44px] flex items-center gap-2.5 cursor-pointer rounded-full pr-2.5 focus-visible:outline-3 focus-visible:outline-glass-primary/65"
+          >
+            <img
+              src="/logo.png"
+              width={36}
+              height={36}
+              alt=""
+              aria-hidden="true"
+              className="w-9 h-9 rounded-[12px] shadow-[0_6px_16px_-6px_rgba(45,49,159,0.85)]"
+            />
+            <span className="text-[17px] font-bold tracking-tight text-ink">Before You Buy</span>
+          </button>
+          <nav aria-label="Main" className="hidden sm:flex items-center gap-1 p-1 rounded-full glass-inset">
+            {destinations.map((d, i) => (
+              <button
+                key={d.label}
+                type="button"
+                onClick={() => selectTab(i)}
+                aria-current={tab === i ? 'page' : undefined}
+                className={`pressable min-h-[44px] px-4 rounded-full text-[14px] font-semibold cursor-pointer ${
+                  tab === i ? 'bg-white/90 text-glass-primary-deep shadow-[0_4px_12px_-6px_rgba(15,23,42,0.35)]' : 'text-ink-soft hover:text-ink'
+                }`}
+              >
+                {d.label}
+              </button>
+            ))}
+          </nav>
+          <p className="hidden lg:block text-[13px] text-ink-soft">Safety checks for Solana tokens</p>
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-[1200px] mx-auto px-fluid-md py-fluid-md sm:py-fluid-lg">
+      <main className="flex-1 w-full max-w-[1100px] mx-auto px-4 py-5 sm:py-8">
         {tab === 0 && (
           <>
             {error && (
-              <div className="flex flex-col gap-fluid-sm mb-fluid-md">
-                <PInlineNotification state="error" heading="We could not check that token" description={error} dismissButton={false} />
-                <PButtonPure icon="arrow-left" className="self-start" onClick={() => goHome()}>Back to start</PButtonPure>
+              <div className="glass-elevated rounded-[24px] p-5 flex flex-col gap-3 mb-4 rise-in" role="alert">
+                <p className="text-[18px] font-semibold text-glass-bad">We could not check that token</p>
+                <p className="text-[15px] leading-relaxed text-ink-soft">{error}</p>
+                <button type="button" className="btn btn-glass btn-sm self-start" onClick={() => goHome()}>Back to start</button>
               </div>
             )}
             {loading && <ReportSkeleton />}
@@ -149,11 +218,11 @@ export default function App() {
         {tab === 2 && <WatchlistView watchlist={watchlist} onOpenToken={(a) => void runCheck(a, true)} onGoHome={() => goHome()} />}
       </main>
 
-      <footer className="border-t border-contrast-low bg-surface">
-        <div className="max-w-[1200px] mx-auto px-fluid-md py-fluid-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-static-sm">
-          <PText size="x-small" color="contrast-medium">
+      <footer className="px-4 pb-4">
+        <div className="glass max-w-[1100px] mx-auto rounded-[22px] px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <p className="text-[13px] text-ink-soft">
             Before You Buy gives general information, not financial advice. Always do your own research.
-          </PText>
+          </p>
           <Attribution />
         </div>
       </footer>

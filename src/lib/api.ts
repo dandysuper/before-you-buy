@@ -1,4 +1,5 @@
-import { supabase, supabaseAnonKey, supabaseUrl } from './supabase';
+import { supabase } from './supabase';
+import { tokenCheckHeaders, tokenCheckUrl } from './backend';
 
 export type Level = 'ok' | 'careful' | 'risky';
 export type CheckStatus = 'good' | 'warn' | 'bad' | 'unknown';
@@ -82,9 +83,9 @@ export interface RecentCheck {
 async function callFunction<T>(body: Record<string, string>, isValid: (d: unknown) => boolean): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`${supabaseUrl}/functions/v1/token-check`, {
+    res = await fetch(tokenCheckUrl, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${supabaseAnonKey}`, 'Content-Type': 'application/json' },
+      headers: tokenCheckHeaders(),
       body: JSON.stringify(body),
     });
   } catch {
@@ -162,4 +163,107 @@ export async function addToWatchlist(device: string, t: TokenSummary) {
 export async function removeFromWatchlist(device: string, address: string) {
   const { error } = await supabase.rpc('watchlist_remove', { p_device: device, p_token: address });
   if (error) throw new Error('Could not remove from your watchlist.');
+}
+
+export interface PortfolioHolding extends TokenSummary {
+  amount: number;
+  priceUsd: number | null;
+  valueUsd: number | null;
+  change24h: number | null;
+  /** null when we did not run the quick safety check for this token (open it for the full check). */
+  verdict: Verdict | null;
+}
+
+export interface Portfolio {
+  owner: string;
+  /** Where the token amounts came from: Solana RPC (preferred) or CoinGecko's wallet endpoint as fallback. */
+  holdingsSource: 'solana-rpc' | 'coingecko';
+  sol: {
+    amount: number;
+    nativeAmount: number | null;
+    wrappedAmount: number | null;
+    priceUsd: number | null;
+    valueUsd: number | null;
+    change24h: number | null;
+  };
+  totalUsd: number;
+  change24hUsd: number | null;
+  change24hPct: number | null;
+  totalHoldings: number;
+  unpricedTokenCount: number;
+  holdings: PortfolioHolding[];
+  needLook: number;
+  updatedAt: string;
+}
+
+const WSOL_MINT = 'So11111111111111111111111111111111111111112';
+const NATIVE_SOL_ADDR = '11111111111111111111111111111111';
+
+/**
+ * Wallet tracker data. Uses the new `portfolio` action (holdings from Solana RPC, prices from CoinGecko).
+ * If the deployed edge function is older and does not know that action yet, fall back to the
+ * existing `wallet` action so the tracker still shows real data.
+ */
+export async function fetchPortfolio(address: string): Promise<Portfolio> {
+  const cleanAddress = address.trim();
+  try {
+    return await callFunction<Portfolio>(
+      { action: 'portfolio', address: cleanAddress },
+      (d) =>
+        isObj(d) &&
+        typeof d.owner === 'string' &&
+        (d.holdingsSource === 'solana-rpc' || d.holdingsSource === 'coingecko') &&
+        Array.isArray(d.holdings) &&
+        isObj(d.sol) &&
+        typeof d.totalUsd === 'number',
+    );
+  } catch (e) {
+    if (!/unknown action/i.test((e as Error).message)) throw e;
+    const w = await scanWallet(cleanAddress);
+    const isSolHolding = (h: WalletHolding) =>
+      h.address === NATIVE_SOL_ADDR || h.address === WSOL_MINT || (h.symbol.toUpperCase() === 'SOL' && h.name === 'Solana');
+    const nativeSol = w.holdings.find((h) => h.address === NATIVE_SOL_ADDR);
+    const wrappedSol = w.holdings.find((h) => h.address === WSOL_MINT);
+    const solEntries = w.holdings.filter(isSolHolding);
+    const solMeta = nativeSol ?? wrappedSol ?? solEntries[0] ?? null;
+    const solAmount = solEntries.reduce((sum, h) => sum + h.amount, 0);
+    const solPrice = solMeta?.priceUsd ?? null;
+    const solValue = solPrice !== null ? solAmount * solPrice : solEntries.reduce((sum, h) => sum + (h.valueUsd ?? 0), 0) || null;
+
+    // Normalize native SOL address to WSOL so tapping SOL opens a valid CoinGecko token check.
+    const holdings: PortfolioHolding[] = w.holdings.map((h) =>
+      h.address === NATIVE_SOL_ADDR ? { ...h, address: WSOL_MINT } : h,
+    );
+
+    let changeUsd = 0;
+    let base = 0;
+    for (const h of holdings) {
+      if (h.valueUsd === null || h.change24h === null || h.change24h <= -99.99) continue;
+      const prev = h.valueUsd / (1 + h.change24h / 100);
+      if (!Number.isFinite(prev) || prev <= 0) continue;
+      changeUsd += h.valueUsd - prev;
+      base += prev;
+    }
+
+    return {
+      owner: w.owner,
+      holdingsSource: 'coingecko',
+      sol: {
+        amount: solAmount,
+        nativeAmount: nativeSol ? nativeSol.amount : null,
+        wrappedAmount: wrappedSol ? wrappedSol.amount : null,
+        priceUsd: solPrice,
+        valueUsd: solValue,
+        change24h: solMeta?.change24h ?? null,
+      },
+      totalUsd: w.totalUsd,
+      change24hUsd: base > 0 ? changeUsd : null,
+      change24hPct: base > 0 ? (changeUsd / base) * 100 : null,
+      totalHoldings: w.totalHoldings,
+      unpricedTokenCount: 0,
+      holdings,
+      needLook: w.needLook,
+      updatedAt: new Date().toISOString(),
+    };
+  }
 }

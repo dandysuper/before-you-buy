@@ -1,7 +1,4 @@
-import { PIcon } from '@porsche-design-system/components-react';
-import type { PIconProps } from '@porsche-design-system/components-react';
-
-type IconName = NonNullable<PIconProps['name']>;
+type IconName = 'search' | 'card' | 'star' | 'star-filled';
 
 export interface NavDestination {
   label: string;
@@ -13,6 +10,39 @@ interface Props {
   destinations: NavDestination[];
   active: number;
   onSelect: (index: number) => void;
+}
+
+function NavIcon({ name, active }: { name: IconName; active: boolean }) {
+  const sw = active ? 2.1 : 1.85;
+  if (name === 'search') {
+    return (
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="6.5" fill={active ? 'currentColor' : 'none'} fillOpacity={active ? '0.14' : '0'} stroke="currentColor" strokeWidth={sw} />
+        <path d="M15.5 15.5 20 20" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (name === 'card') {
+    return (
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="3" y="6" width="18" height="13" rx="3.5" fill={active ? 'currentColor' : 'none'} fillOpacity={active ? '0.14' : '0'} stroke="currentColor" strokeWidth={sw} />
+        <path d="M3 10h18" stroke="currentColor" strokeWidth={sw} />
+        <circle cx="16.5" cy="14.5" r="1.4" fill="currentColor" />
+      </svg>
+    );
+  }
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 3.5l2.62 5.31 5.86.85-4.24 4.13 1 5.84L12 16.87l-5.24 2.76 1-5.84-4.24-4.13 5.86-.85L12 3.5Z"
+        fill={name === 'star-filled' ? 'currentColor' : 'none'}
+        fillOpacity={name === 'star-filled' ? '0.2' : '0'}
+        stroke="currentColor"
+        strokeWidth={sw}
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
 /** Floating glass tab bar (soft-glass design: detached from the edges, radius 20–24). */
@@ -34,12 +64,14 @@ export default function BottomNav({ destinations, active, onSelect }: Props) {
                 type="button"
                 onClick={() => onSelect(i)}
                 aria-current={selected ? 'page' : undefined}
-                className={`pressable w-full h-full rounded-[18px] flex flex-col items-center justify-center gap-0.5 cursor-pointer focus-visible:outline-3 focus-visible:outline-glass-primary/60 ${
-                  selected ? 'bg-white/80 shadow-[0_4px_12px_-6px_rgba(15,23,42,0.3)]' : ''
+                className={`pressable w-full h-full min-h-[44px] rounded-[18px] flex flex-col items-center justify-center gap-0.5 cursor-pointer ${
+                  selected
+                    ? 'bg-white/90 text-glass-primary-deep shadow-[0_4px_14px_-6px_rgba(37,99,235,0.32),0_1px_0_rgba(255,255,255,0.95)_inset]'
+                    : 'text-ink-soft hover:text-ink'
                 }`}
               >
-                <PIcon name={selected ? d.activeIcon : d.icon} size="small" color={selected ? 'primary' : 'contrast-high'} aria-hidden="true" />
-                <span className={`text-[12px] leading-tight ${selected ? 'text-glass-primary-deep font-semibold' : 'text-ink-soft font-medium'}`}>
+                <NavIcon name={selected ? d.activeIcon : d.icon} active={selected} />
+                <span className={`text-[12px] leading-tight ${selected ? 'font-semibold' : 'font-medium'}`}>
                   {d.label}
                 </span>
               </button>

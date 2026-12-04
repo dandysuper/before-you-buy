@@ -50,16 +50,16 @@ export default function HomeView({ onCheck, loading, refreshKey }: Props) {
         />
         <div className="relative grid grid-cols-1 md:grid-cols-[3fr_2fr] gap-6 items-center">
           <div className="flex flex-col gap-4">
-            <span className="self-start chip !min-h-[32px] !cursor-default text-[12px] text-glass-primary-deep">
+            <span className="self-start inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/75 border border-white/90 text-[12px] font-semibold text-glass-primary-deep shadow-[0_2px_10px_-6px_rgba(37,99,235,0.3)]">
               <span className="w-2 h-2 rounded-full bg-glass-primary" aria-hidden="true" />
               Solana token safety check
             </span>
-            <h1 className="text-[32px] sm:text-[42px] leading-[1.1] font-bold tracking-tight text-ink">
+            <h1 className="text-[30px] sm:text-[42px] leading-[1.12] font-bold tracking-tight text-ink">
               Check a coin before you put money in.
             </h1>
             <p className="text-[16px] leading-relaxed text-ink-soft max-w-[520px]">
-              Paste any Solana token address. In seconds you get a clear answer, <b className="text-glass-ok">Looks OK</b>,{' '}
-              <b className="text-glass-warn">Be careful</b> or <b className="text-glass-bad">High risk</b>, with the reasons in plain words.
+              Paste any Solana token address. In seconds you get a clear answer, <b className="font-semibold text-glass-ok">Looks OK</b>,{' '}
+              <b className="font-semibold text-glass-warn">Be careful</b> or <b className="font-semibold text-glass-bad">High risk</b>, with the reasons in plain words.
             </p>
             <form onSubmit={submit} className="flex flex-col sm:flex-row gap-2" noValidate>
               <label htmlFor="token-address" className="sr-only">Token address</label>

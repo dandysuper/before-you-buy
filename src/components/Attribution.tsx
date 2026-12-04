@@ -6,7 +6,7 @@ export default function Attribution({ className = '' }: { className?: string }) 
         href="https://www.coingecko.com/en/api"
         target="_blank"
         rel="noopener noreferrer"
-        className="font-semibold text-glass-primary-deep underline decoration-glass-primary/40 underline-offset-2 hover:decoration-glass-primary"
+        className="inline-flex items-center min-h-[28px] font-semibold text-glass-primary-deep underline decoration-glass-primary/45 underline-offset-2 hover:decoration-glass-primary rounded-sm"
       >
         CoinGecko API
       </a>

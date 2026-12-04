@@ -196,38 +196,72 @@ export interface Portfolio {
   updatedAt: string;
 }
 
+const WSOL_MINT = 'So11111111111111111111111111111111111111112';
+const NATIVE_SOL_ADDR = '11111111111111111111111111111111';
+
 /**
  * Wallet tracker data. Uses the new `portfolio` action (holdings from Solana RPC, prices from CoinGecko).
  * If the deployed edge function is older and does not know that action yet, fall back to the
  * existing `wallet` action so the tracker still shows real data.
  */
 export async function fetchPortfolio(address: string): Promise<Portfolio> {
+  const cleanAddress = address.trim();
   try {
     return await callFunction<Portfolio>(
-      { action: 'portfolio', address },
-      (d) => isObj(d) && Array.isArray(d.holdings) && isObj(d.sol) && typeof d.totalUsd === 'number',
+      { action: 'portfolio', address: cleanAddress },
+      (d) =>
+        isObj(d) &&
+        typeof d.owner === 'string' &&
+        (d.holdingsSource === 'solana-rpc' || d.holdingsSource === 'coingecko') &&
+        Array.isArray(d.holdings) &&
+        isObj(d.sol) &&
+        typeof d.totalUsd === 'number',
     );
   } catch (e) {
     if (!/unknown action/i.test((e as Error).message)) throw e;
-    const w = await scanWallet(address);
-    const sol = w.holdings.find((h) => h.symbol.toUpperCase() === 'SOL' && h.name === 'Solana');
+    const w = await scanWallet(cleanAddress);
+    const isSolHolding = (h: WalletHolding) =>
+      h.address === NATIVE_SOL_ADDR || h.address === WSOL_MINT || (h.symbol.toUpperCase() === 'SOL' && h.name === 'Solana');
+    const nativeSol = w.holdings.find((h) => h.address === NATIVE_SOL_ADDR);
+    const wrappedSol = w.holdings.find((h) => h.address === WSOL_MINT);
+    const solEntries = w.holdings.filter(isSolHolding);
+    const solMeta = nativeSol ?? wrappedSol ?? solEntries[0] ?? null;
+    const solAmount = solEntries.reduce((sum, h) => sum + h.amount, 0);
+    const solPrice = solMeta?.priceUsd ?? null;
+    const solValue = solPrice !== null ? solAmount * solPrice : solEntries.reduce((sum, h) => sum + (h.valueUsd ?? 0), 0) || null;
+
+    // Normalize native SOL address to WSOL so tapping SOL opens a valid CoinGecko token check.
+    const holdings: PortfolioHolding[] = w.holdings.map((h) =>
+      h.address === NATIVE_SOL_ADDR ? { ...h, address: WSOL_MINT } : h,
+    );
+
+    let changeUsd = 0;
+    let base = 0;
+    for (const h of holdings) {
+      if (h.valueUsd === null || h.change24h === null || h.change24h <= -99.99) continue;
+      const prev = h.valueUsd / (1 + h.change24h / 100);
+      if (!Number.isFinite(prev) || prev <= 0) continue;
+      changeUsd += h.valueUsd - prev;
+      base += prev;
+    }
+
     return {
       owner: w.owner,
       holdingsSource: 'coingecko',
       sol: {
-        amount: sol?.amount ?? 0,
-        nativeAmount: null,
-        wrappedAmount: null,
-        priceUsd: sol?.priceUsd ?? null,
-        valueUsd: sol?.valueUsd ?? null,
-        change24h: sol?.change24h ?? null,
+        amount: solAmount,
+        nativeAmount: nativeSol ? nativeSol.amount : null,
+        wrappedAmount: wrappedSol ? wrappedSol.amount : null,
+        priceUsd: solPrice,
+        valueUsd: solValue,
+        change24h: solMeta?.change24h ?? null,
       },
       totalUsd: w.totalUsd,
-      change24hUsd: null,
-      change24hPct: null,
+      change24hUsd: base > 0 ? changeUsd : null,
+      change24hPct: base > 0 ? (changeUsd / base) * 100 : null,
       totalHoldings: w.totalHoldings,
       unpricedTokenCount: 0,
-      holdings: w.holdings,
+      holdings,
       needLook: w.needLook,
       updatedAt: new Date().toISOString(),
     };

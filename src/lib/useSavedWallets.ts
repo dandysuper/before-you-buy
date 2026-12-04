@@ -24,11 +24,24 @@ function read(): State {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '[]') as unknown;
     if (Array.isArray(raw)) {
-      wallets = raw.filter(
-        (w): w is SavedWallet => typeof w === 'object' && w !== null && typeof (w as SavedWallet).address === 'string',
-      );
+      const seen = new Set<string>();
+      for (const item of raw) {
+        if (typeof item !== 'object' || item === null) continue;
+        const w = item as Partial<SavedWallet>;
+        const address = typeof w.address === 'string' ? w.address.trim() : '';
+        if (!address || seen.has(address)) continue;
+        seen.add(address);
+        wallets.push({
+          address,
+          label: typeof w.label === 'string' && w.label.trim() ? w.label.trim() : `Wallet ${wallets.length + 1}`,
+          via: w.via === 'connected' ? 'connected' : 'pasted',
+          walletName: typeof w.walletName === 'string' ? w.walletName : undefined,
+          addedAt: typeof w.addedAt === 'string' ? w.addedAt : new Date().toISOString(),
+        });
+      }
+      wallets = wallets.slice(-MAX_WALLETS);
     }
-    selected = localStorage.getItem(SELECTED_KEY);
+    selected = localStorage.getItem(SELECTED_KEY)?.trim() ?? null;
   } catch {
     // ignore corrupt storage
   }
@@ -60,25 +73,43 @@ export function useSavedWallets() {
   const s = useSyncExternalStore(subscribe, () => state, () => state);
 
   const add = useCallback((w: Omit<SavedWallet, 'addedAt'>) => {
-    const exists = state.wallets.some((x) => x.address === w.address);
+    const address = w.address.trim();
+    if (!address) return;
+    const label = w.label.trim();
+    const exists = state.wallets.some((x) => x.address === address);
     const wallets = exists
-      ? state.wallets.map((x) => (x.address === w.address ? { ...x, ...w, label: w.label || x.label } : x))
-      : [...state.wallets, { ...w, addedAt: new Date().toISOString() }].slice(-MAX_WALLETS);
-    write({ wallets, selected: w.address });
+      ? state.wallets.map((x) => {
+          if (x.address !== address) return x;
+          const upgraded = x.via !== 'connected' && w.via === 'connected';
+          const via: SavedWallet['via'] = x.via === 'connected' || w.via === 'connected' ? 'connected' : 'pasted';
+          return {
+            ...x,
+            via,
+            walletName: w.walletName ?? x.walletName,
+            label: upgraded && label ? label : x.label || label || `Wallet 1`,
+          };
+        })
+      : [...state.wallets, { ...w, address, label: label || `Wallet ${state.wallets.length + 1}`, addedAt: new Date().toISOString() }].slice(-MAX_WALLETS);
+    write({ wallets, selected: address });
   }, []);
 
   const remove = useCallback((address: string) => {
-    const wallets = state.wallets.filter((w) => w.address !== address);
-    const selected = state.selected === address ? (wallets[0]?.address ?? null) : state.selected;
+    const target = address.trim();
+    const wallets = state.wallets.filter((w) => w.address !== target);
+    const selected = state.selected === target ? (wallets[0]?.address ?? null) : state.selected;
     write({ wallets, selected });
   }, []);
 
   const rename = useCallback((address: string, label: string) => {
-    write({ ...state, wallets: state.wallets.map((w) => (w.address === address ? { ...w, label } : w)) });
+    const target = address.trim();
+    const nextLabel = label.trim();
+    if (!nextLabel) return;
+    write({ ...state, wallets: state.wallets.map((w) => (w.address === target ? { ...w, label: nextLabel } : w)) });
   }, []);
 
   const select = useCallback((address: string) => {
-    if (state.wallets.some((w) => w.address === address)) write({ ...state, selected: address });
+    const target = address.trim();
+    if (state.wallets.some((w) => w.address === target)) write({ ...state, selected: target });
   }, []);
 
   return { wallets: s.wallets, selected: s.selected, add, remove, rename, select, full: s.wallets.length >= MAX_WALLETS };
